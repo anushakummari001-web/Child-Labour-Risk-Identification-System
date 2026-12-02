@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Offline — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap" style="padding:80px 24px;">
+  <div class="state-box">
+    <div class="state-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><path d="m3 3 18 18"/></svg></div>
+    <h4>You're offline</h4>
+    <p>This page isn't saved on your device yet. Forms marked for offline use (like new complaints) are stored and sent automatically when your connection returns.</p>
+    <button class="btn btn-primary" onclick="location.reload()">Try again</button>
+  </div>
+</div>
+{% endblock %}

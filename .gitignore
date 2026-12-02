@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.pytest_cache/
+
+# Local database and uploaded files (created at runtime)
+clri.db
+*.db
+uploads/*
+!uploads/.gitkeep
+!uploads/documents/
+uploads/documents/*
+!uploads/documents/.gitkeep
+!uploads/complaints/
+uploads/complaints/*
+!uploads/complaints/.gitkeep
+
+# Secrets / editor / OS
+.env
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

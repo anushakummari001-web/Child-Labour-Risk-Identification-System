@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Upload complete — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:600px; padding-top:60px; padding-bottom:100px; text-align:center;">
+  <div class="glyph" style="width:56px;height:56px;border-radius:14px;background:var(--green-tint);color:var(--green-strong);display:flex;align-items:center;justify-content:center;margin:0 auto 22px;">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+  </div>
+  <h1 style="font-size:26px;">{{ inserted }} children ingested</h1>
+  <p style="color:var(--text-muted); margin-bottom:26px;">From "{{ filename }}"{% if dropped %} &middot; {{ dropped }} rows skipped for missing required fields{% endif %}{% if duplicates %} &middot; {{ duplicates }} row(s) skipped as duplicate child IDs (see notice above){% endif %}. Each row was scored live by the trained model and checked against alert rules.</p>
+
+  {% if band_counts %}
+  <div class="panel" style="text-align:left; margin-bottom:28px;">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg></span>Risk bands assigned</h3>
+    <div class="sub">Based on the model's live scoring of this batch</div>
+    <div class="profile-fields" style="grid-template-columns:repeat(2,1fr);">
+      {% for band, count in band_counts.items() %}
+      <div class="profile-field"><div class="k">{{ band }}</div><div class="v">{{ count }}</div></div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div style="display:flex; gap:12px; justify-content:center;">
+    <a href="{{ url_for('children_list') }}" class="btn btn-primary">View in children directory</a>
+    <a href="{{ url_for('survey_upload') }}" class="btn btn-ghost">Upload another file</a>
+  </div>
+</div>
+{% endblock %}

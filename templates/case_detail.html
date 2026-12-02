@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Case #{{ case.case_id }} — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap" style="padding-top:36px; padding-bottom:90px;">
+  <a href="{{ url_for('cases_list') }}" style="font-size:13.5px; color:var(--text-muted); text-decoration:none; display:inline-flex; align-items:center; gap:6px; margin-bottom:20px;">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg> Back to cases
+  </a>
+
+  <div class="child-head">
+    <div>
+      <h1>Case #{{ case.case_id }} &middot; {{ case.case_type }}</h1>
+      <div class="meta">
+        <a href="{{ url_for('child_detail', child_id=child.child_id) }}" style="color:inherit;">{{ child.child_id }}</a>
+        &middot; {{ family.village }}, {{ family.district }}
+        {% if score %} &middot; <span style="color:{{ risk_colors[score.risk_label] }};">{{ score.risk_label }} risk ({{ score.risk_score }})</span>{% endif %}
+      </div>
+    </div>
+    <div>
+      {% if case.priority == 'Critical' %}
+      <span class="risk-chip" style="background:var(--brick-tint); color:var(--brick-strong); font-size:14px; padding:8px 14px;">Critical priority</span>
+      {% elif case.priority == 'High' %}
+      <span class="risk-chip" style="background:#E3A63D22; color:#E3A63D; font-size:14px; padding:8px 14px;">High priority</span>
+      {% else %}
+      <span class="risk-chip" style="background:var(--border); color:var(--text-muted); font-size:14px; padding:8px 14px;">Normal priority</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>Visit &amp; case log</h3>
+      <div class="sub">{{ notes|length }} entries</div>
+
+      {% if not is_read_only %}
+      <form method="post" style="margin:16px 0 22px; padding-bottom:20px; border-bottom:1px solid var(--border);">
+        <input type="hidden" name="action" value="add_note">
+        <div class="field">
+          <label for="note_type">Entry type</label>
+          <select id="note_type" name="note_type">
+            {% for t in note_types %}<option {{ 'selected' if t == 'Note' }}>{{ t }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="note">What happened / what's next</label>
+          <textarea id="note" name="note" rows="3" placeholder="Findings from this visit or call, and next steps" required></textarea>
+        </div>
+        <div class="field">
+          <label for="next_visit_date">Schedule next visit (optional)</label>
+          <input type="date" id="next_visit_date" name="next_visit_date" value="{{ case.next_visit_date }}">
+        </div>
+        <button type="submit" class="btn-xs" style="padding:9px 16px;">Add to log</button>
+      </form>
+      {% endif %}
+
+      {% if notes %}
+      <ul style="list-style:none; padding:0; margin:0; display:grid; gap:14px;">
+        {% for n in notes %}
+        <li style="border-bottom:1px solid var(--border); padding-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="risk-chip" style="background:var(--border); color:var(--text-muted);">{{ n.note_type }}</span>
+            <span style="font-size:12px; color:var(--text-muted);">{{ n.author or 'unknown' }} &middot; {{ n.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+          </div>
+          <p style="margin:0; font-size:13.5px;">{{ n.note }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p style="color:var(--text-muted); font-size:13.5px;">No log entries yet.</p>
+      {% endif %}
+    </div>
+
+    <div>
+      <div class="panel" style="margin-bottom:16px;">
+        <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg></span>Status</h3>
+        <div class="sub">Currently <span class="status-pill {{ case.status|lower|replace('-', '') }}">{{ case.status }}</span></div>
+        {% if not is_read_only %}
+        <form method="post" style="display:grid; gap:8px; margin-top:14px;">
+          <input type="hidden" name="action" value="set_status">
+          {% for s in case_statuses %}
+          {% if s != case.status %}
+          <button type="submit" name="status" value="{{ s }}" class="btn-xs" style="text-align:left; padding:10px 14px;">Mark as {{ s }}</button>
+          {% endif %}
+          {% endfor %}
+        </form>
+        {% endif %}
+      </div>
+
+      {% if officers and not is_read_only %}
+      <div class="panel" id="assign-officer" style="margin-bottom:16px; scroll-margin-top:24px; border-left:3px solid var(--teal, var(--green));">
+        <h3 style="display:flex; align-items:center; gap:8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green-strong)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3Z"/><path d="M8 11c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3Z"/><path d="M8 13c-2.67 0-8 1.34-8 4v2h9"/><path d="m15 19 2 2 4-4"/></svg>
+          Assign to officer
+        </h3>
+        <div class="sub">Currently assigned to <strong style="color:var(--text);">{{ case.assigned_to or 'nobody' }}</strong></div>
+        <form method="post" style="margin-top:14px;">
+          <input type="hidden" name="action" value="reassign">
+          <select name="assigned_to" onchange="this.form.submit()" style="width:100%; font-size:13px; padding:9px 10px; border-radius:8px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text);">
+            <option value="">Unassigned</option>
+            {% for o in officers %}
+            <option value="{{ o.username }}" {{ 'selected' if case.assigned_to==o.username }}>{{ o.full_name }} ({{ nodal_officer_label_short if o.role == 'nodal_officer' else 'NGO' }}{% if o.assigned_district %} — {{ o.assigned_district }}{% endif %})</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+      {% endif %}
+
+      <div class="panel">
+        <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/></svg></span>Case details</h3>
+        <div class="profile-fields" style="grid-template-columns:1fr;">
+          <div class="profile-field"><div class="k">Opened by</div><div class="v">{{ case.opened_by or '—' }}</div></div>
+          <div class="profile-field"><div class="k">Assigned to</div><div class="v">{{ case.assigned_to or '—' }}</div></div>
+          <div class="profile-field"><div class="k">Opened</div><div class="v">{{ case.opened_at.strftime('%d %b %Y') }}</div></div>
+          <div class="profile-field"><div class="k">Next visit</div><div class="v">{{ case.next_visit_date or '—' }}</div></div>
+          {% if case.closed_at %}
+          <div class="profile-field"><div class="k">Closed</div><div class="v">{{ case.closed_at.strftime('%d %b %Y') }}</div></div>
+          {% endif %}
+        </div>
+        {% if case.description %}
+        <div class="profile-section">
+          <h4>Original report</h4>
+          <p style="font-size:13.5px; color:var(--text-muted);">{{ case.description }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="documents" style="margin-bottom:16px;">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05 12.25 20.24a5.5 5.5 0 0 1-7.78-7.78l9.19-9.19a3.5 3.5 0 0 1 4.95 4.95L9.41 17.41a1.5 1.5 0 0 1-2.12-2.12l8.49-8.49"/></svg></span>Supporting documents</h3>
+    <div class="sub">Files attached to this case</div>
+
+    {% if not is_read_only %}
+    <form method="post" action="{{ url_for('case_document_upload', case_id=case.case_id) }}" enctype="multipart/form-data"
+          style="display:grid; gap:10px; grid-template-columns:1fr 1fr auto; align-items:end; margin-bottom:18px; padding-bottom:18px; border-bottom:1px solid var(--border);">
+      <div class="field" style="margin:0;">
+        <label for="doc-file">File</label>
+        <input type="file" id="doc-file" name="file" required>
+      </div>
+      <div class="field" style="margin:0;">
+        <label for="doc-description">Description</label>
+        <input type="text" id="doc-description" name="description" placeholder="What this file is">
+      </div>
+      <button type="submit" class="btn-xs" style="padding:10px 16px; height:38px;">+ Upload</button>
+    </form>
+    {% endif %}
+
+    {% if documents %}
+    <ul style="list-style:none; padding:0; margin:0; display:grid; gap:10px;">
+      {% for d in documents %}
+      <li style="display:flex; justify-content:space-between; align-items:center; font-size:13.5px; padding:8px 0; border-bottom:1px solid var(--border);">
+        <span>
+          <a class="row-link" href="{{ url_for('document_download', doc_id=d.doc_id) }}">{{ d.filename }}</a>
+          {% if d.description %}<span style="color:var(--text-muted);"> — {{ d.description }}</span>{% endif %}
+        </span>
+        <span style="font-size:12px; color:var(--text-muted);">{{ d.uploaded_by or 'unknown' }} &middot; {{ d.uploaded_at.strftime('%d %b %Y') }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p style="color:var(--text-muted); font-size:13.5px;">No documents uploaded yet.</p>
+    {% endif %}
+  </div>
+
+  {% if session.get('role') != 'admin' %}
+  <div class="panel">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Need help with this case?</h3>
+    <div class="sub">Message the admin team — this case will be linked automatically.</div>
+    <a href="{{ url_for('messages', case_id=case.case_id) }}" class="btn-xs" style="padding:9px 16px; display:inline-block; margin-top:10px;">Message admin about this case</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

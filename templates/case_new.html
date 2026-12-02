@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}New case — {{ child.child_id }} — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap" style="padding-top:36px; padding-bottom:90px; max-width:640px;">
+  <a href="{{ url_for('child_detail', child_id=child.child_id) }}" style="font-size:13.5px; color:var(--text-muted); text-decoration:none; display:inline-flex; align-items:center; gap:6px; margin-bottom:20px;">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg> Back to {{ child.child_id }}
+  </a>
+
+  <div class="panel">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h5l2 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M12 11v6M9 14h6"/></svg></span>Open a case</h3>
+    <div class="sub">{{ child.child_id }} &middot; {{ family.village }}, {{ family.district }}</div>
+
+    <form method="post" style="margin-top:18px;">
+      <div class="field">
+        <label for="case_type">Case type</label>
+        <select id="case_type" name="case_type">
+          {% for t in case_types %}<option {{ 'selected' if (t == 'Emergency' and prefill_emergency) or (t == 'Risk Follow-up' and not prefill_emergency) }}>{{ t }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="priority">Priority</label>
+        <select id="priority" name="priority">
+          {% for p in priorities %}<option {{ 'selected' if p == 'Normal' }}>{{ p }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="description">What's happening</label>
+        <textarea id="description" name="description" rows="4" placeholder="What was observed, and what needs following up"></textarea>
+      </div>
+
+      <div class="confirm-box" style="border-color:var(--brick); margin-bottom:18px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--brick-strong)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+        <p><strong>Is this an emergency?</strong>
+          <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:6px; cursor:pointer;">
+            <input type="checkbox" name="emergency" value="1" style="width:auto;" {{ 'checked' if prefill_emergency }}>
+            Yes — mark Critical priority and notify admins immediately (missing child, active abuse, trafficking risk)
+          </label>
+        </p>
+      </div>
+
+      <button type="submit" class="btn" style="width:100%; justify-content:center;">Open case</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

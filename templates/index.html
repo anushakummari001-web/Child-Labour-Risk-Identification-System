@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+{% block title %}CLRI System — Predicting child labour risk before it happens{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Data science for child protection</span>
+      <h1>Every child has a path.<br>Some are pushed off it — <em>we find them first.</em></h1>
+      <p class="lede"><b class="brand-name"><b>C</b><b>L</b><b>R</b><b>I</b></b> — <strong>C</strong>hild <strong>L</strong>abour <strong>R</strong>isk <strong>I</strong>dentification — uses machine learning and household-level survey data to identify children, families, and districts at risk of child labour, before it happens, not after.</p>
+      <p class="tagline-strip">"Identify Risk. Protect Childhood. Build a Better Future."</p>
+      <div class="hero-actions">
+        <a href="{{ url_for('raise_complaint') }}" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a3 3 0 1 0-2.8-4H8.8A3 3 0 1 0 6 8a3 3 0 0 0 2.8-2h6.4A3 3 0 0 0 18 8ZM6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6"/></svg>
+          Raise a Complaint
+        </a>
+        <a href="{{ url_for('impact') }}" class="btn btn-ghost">See the impact data</a>
+      </div>
+      <div class="hero-portals">
+        <a href="{{ url_for('login', portal='user') }}" class="portal-card">
+          <div class="k">Staff &amp; NGO partners</div>
+          <div class="v">User Login →</div>
+        </a>
+        <a href="{{ url_for('login', portal='officer') }}" class="portal-card">
+          <div class="k">{{ nodal_officer_label }}s</div>
+          <div class="v">{{ nodal_officer_label_short }} Login →</div>
+        </a>
+        <a href="{{ url_for('login', portal='admin') }}" class="portal-card">
+          <div class="k">Platform administrators</div>
+          <div class="v">Admin Login →</div>
+        </a>
+        <a href="{{ url_for('acts_and_laws') }}" class="portal-card">
+          <div class="k">Legal framework</div>
+          <div class="v">Acts &amp; Laws →</div>
+        </a>
+      </div>
+      <div class="hero-note">
+        <span class="dots"><span></span><span></span><span></span></span>
+        Risk scored 0–100 across income, education, health &amp; migration signals
+      </div>
+    </div>
+
+    <div class="hero-side">
+    <figure class="hero-art">
+      <a href="https://commons.wikimedia.org/wiki/File:Child_of_Stone.jpg" target="_blank" rel="noopener" class="hero-photo-link">
+        <img class="hero-photo" src="https://commons.wikimedia.org/wiki/Special:FilePath/Child_of_Stone.jpg?width=1100" alt="A young child doing hard physical work breaking stone, a real photograph of child labour" referrerpolicy="no-referrer"
+             onerror="this.parentElement.style.display='none'; this.parentElement.nextElementSibling.style.display='block';">
+      </a>
+      <svg class="scene" style="display:none" viewBox="0 0 900 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Silhouette illustration at golden hour of a child walking away from a distant kiln, carrying a bundle heavier than themselves, sandals left behind on the path toward a school ahead, symbolizing the path from labour into protection">
+        <title>From labour to protection</title>
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1B2A4A"/>
+            <stop offset="42%" stop-color="#4A3D5C"/>
+            <stop offset="70%" stop-color="#C9713F"/>
+            <stop offset="100%" stop-color="#F0AE4E"/>
+          </linearGradient>
+          <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FFE9B8" stop-opacity="0.95"/>
+            <stop offset="45%" stop-color="#F7C468" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#F7C468" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5B4A5E"/>
+            <stop offset="100%" stop-color="#493B54"/>
+          </linearGradient>
+          <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3B2F45"/>
+            <stop offset="100%" stop-color="#2C2436"/>
+          </linearGradient>
+          <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1E1826"/>
+            <stop offset="100%" stop-color="#120E17"/>
+          </linearGradient>
+        </defs>
+
+        <rect x="0" y="0" width="900" height="620" fill="url(#sky)"/>
+        <circle cx="660" cy="330" r="150" fill="url(#sun)"/>
+        <circle cx="660" cy="330" r="46" fill="#FFE9B8"/>
+
+        <g opacity="0.75" fill="#2C2436">
+          <path d="M0,52 L14,44 22,50 30,42 40,52 Z"/>
+          <path d="M760,88 L774,80 782,86 790,78 800,88 Z"/>
+        </g>
+
+        <path d="M0,400 C160,360 300,380 460,350 C620,322 760,340 900,300 L900,460 L0,460 Z" fill="url(#hillFar)"/>
+
+        <!-- Distant school/safety marker, flag raised -->
+        <g opacity="0.9">
+          <path d="M470,330 L520,300 L545,300 L560,285 L575,300 L610,300 L640,325 L470,330 Z" fill="#382C42"/>
+          <line x1="560" y1="285" x2="560" y2="266" stroke="#382C42" stroke-width="3"/>
+          <path d="M560,266 L577,273 L560,280 Z" fill="#382C42"/>
+        </g>
+
+        <!-- What's being left behind: a kiln/factory silhouette, low and heavy, with a thin
+             line of smoke. Deliberately small and distant, not the visual focus. -->
+        <g opacity="0.8" fill="#181320">
+          <path d="M30,472 L30,448 L46,448 L46,458 L70,458 L70,472 Z"/>
+          <rect x="50" y="420" width="7" height="38" rx="1"/>
+        </g>
+        <path d="M53.5,420 C50,406 58,398 54,386" fill="none" stroke="#4A3D5C" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+
+        <path d="M0,460 C140,420 260,450 420,420 C600,388 740,430 900,395 L900,620 L0,620 Z" fill="url(#hillMid)"/>
+
+        <path d="M0,620 L0,520 C120,500 180,470 300,468 C420,466 470,505 620,485 C740,470 820,500 900,478 L900,620 Z" fill="url(#ground)"/>
+
+        <path d="M120,528 C260,486 400,486 470,470 C560,450 640,462 700,478" fill="none" stroke="#E3A63D" stroke-width="3" stroke-dasharray="1 10" stroke-linecap="round" opacity="0.8"/>
+
+        <g fill="#12100F">
+          <path d="M40,610 C42,590 44,575 40,560 C46,578 48,595 50,610 Z"/>
+          <path d="M70,614 C73,592 76,572 70,552 C79,575 82,598 84,614 Z"/>
+          <path d="M810,616 C813,598 815,582 810,566 C818,586 821,604 823,616 Z"/>
+          <path d="M850,612 C853,594 855,578 850,562 C858,582 861,600 863,612 Z"/>
+          <path d="M870,618 C872,600 874,586 870,572 C877,590 879,606 881,618 Z"/>
+        </g>
+
+        <!-- A pair of small worn sandals, left behind at the start of the path -->
+        <g fill="#141118" opacity="0.7">
+          <path d="M158,556 C156,551 159,547 165,547 C171,547 175,551 174,556 C173,560 168,561 166,561 C163,561 159,560 158,556 Z"/>
+          <path d="M176,554 C174,549 177,545 183,545 C189,545 193,549 192,554 C191,558 186,559 184,559 C181,559 177,558 176,554 Z"/>
+        </g>
+
+        <!-- The child, now visibly carrying something heavier than a school bag:
+             an oversized bundle on the back, shoulders pulled down by the weight,
+             head bowed rather than upright. Same silhouette style as before. -->
+        <g fill="#141118">
+          <circle cx="266" cy="452" r="10"/>
+          <path d="M266,462 C263,477 261,493 266,510 L262,510 C257,494 257,477 259,462 Z"/>
+          <path d="M266,462 C276,468 284,477 288,490 L284,493 C280,481 273,472 262,466 Z"/>
+          <path d="M263,486 L249,514" stroke="#141118" stroke-width="7" stroke-linecap="round"/>
+          <path d="M263,486 L279,512" stroke="#141118" stroke-width="7" stroke-linecap="round"/>
+          <!-- oversized bundle, roped, larger than the figure's own torso -->
+          <path d="M270,452 C286,448 300,456 302,472 C304,486 296,496 280,496 C266,496 258,486 260,472 C261,462 264,455 270,452 Z"/>
+          <path d="M266,458 L296,486M296,458 L266,486" stroke="#0B090C" stroke-width="1.6" opacity="0.6"/>
+        </g>
+
+        <g fill="#141118" opacity="0.55">
+          <circle cx="180" cy="486" r="7"/>
+          <path d="M180,493 C178,504 177,515 181,526 L177,526 C173,515 173,503 175,493 Z"/>
+          <path d="M178,506 L168,528" stroke="#141118" stroke-width="5" stroke-linecap="round"/>
+          <path d="M178,506 L190,527" stroke="#141118" stroke-width="5" stroke-linecap="round"/>
+        </g>
+
+        <g stroke="#171319" stroke-width="2" stroke-linecap="round" opacity="0.85">
+          <path d="M20,620 C18,598 22,580 16,560"/>
+          <path d="M40,620 C38,594 44,574 36,552"/>
+          <path d="M64,620 C62,600 68,582 60,562"/>
+          <path d="M760,620 C758,596 764,576 756,554"/>
+          <path d="M786,620 C784,600 790,580 782,560"/>
+          <path d="M812,620 C810,598 816,578 808,556"/>
+        </g>
+      </svg>
+      <figcaption>
+        <span>CHILD LABOUR — A REAL PHOTOGRAPH</span>
+        <span>Wikimedia Commons</span>
+      </figcaption>
+    </figure>
+
+    {% if hero_stats %}
+    <aside class="hero-impact" aria-label="Platform impact at a glance">
+      <div class="hero-impact-head"><span class="live-pill"><i></i>Live from the platform</span></div>
+      <div class="hero-impact-grid">
+        <div><b data-count="{{ hero_stats.children }}">{{ '{:,}'.format(hero_stats.children) }}</b><span>children risk-scored</span></div>
+        <div><b data-count="{{ hero_stats.flagged }}">{{ '{:,}'.format(hero_stats.flagged) }}</b><span>flagged High / Critical</span></div>
+        <div><b data-count="{{ hero_stats.districts }}">{{ hero_stats.districts }}</b><span>districts covered</span></div>
+      </div>
+      <div class="hero-impact-bar" role="img" aria-label="{{ hero_stats.pct }} percent of scored children are High or Critical risk">
+        <i style="width: {{ [hero_stats.pct * 3, 100]|min }}%"></i>
+      </div>
+      <p class="hero-impact-note">{{ hero_stats.pct }}% of assessed children need priority follow-up, found before they were pulled into work.</p>
+    </aside>
+    {% endif %}
+
+    <div class="hero-help">
+      <div>
+        <b>See a child at work?</b>
+        <span>Report it in under two minutes — no login needed.</span>
+      </div>
+      <a class="btn btn-primary" href="{{ url_for('raise_complaint') }}">Report now</a>
+      <a class="hero-help-line" href="tel:1098" aria-label="Call Childline 1098">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+        Childline 1098 · 24×7
+      </a>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section class="stat-strip">
+  <div class="wrap">
+    <div class="stat-grid">
+      <div class="stat-cell">
+        <div class="num">138<small>M</small></div>
+        <div class="label">children aged 5–17 in child labour worldwide, 2024 (ILO–UNICEF)</div>
+      </div>
+      <div class="stat-cell">
+        <div class="num">54<small>M</small></div>
+        <div class="label">of them in hazardous work that endangers health or safety</div>
+      </div>
+      <div class="stat-cell">
+        <div class="num">10.1<small>M</small></div>
+        <div class="label">working children aged 5–14 in India, Census 2011</div>
+      </div>
+      <div class="stat-cell">
+        <div class="num">42.7<small>M</small></div>
+        <div class="label">Indian children out of school entirely — the leading precursor to labour</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section field-photos">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Behind the numbers</span>
+      <h2>Real children. Real workplaces.</h2>
+      <p>Photographs of child labour documented in South Asia — the situations CLRI is built to identify early. Images are freely licensed and served live from Wikimedia Commons; click any photo for its author and licence.</p>
+    </div>
+    <div class="photo-grid">
+      <figure class="photo-card">
+        <a href="https://commons.wikimedia.org/wiki/File:Child_Labourers_in_Delhi.jpg" target="_blank" rel="noopener">
+          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Child_Labourers_in_Delhi.jpg?width=800" alt="Child labourers at work in Delhi, India" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.photo-card').style.display='none'">
+        </a>
+        <figcaption><b>Delhi, India</b><span>Children in informal urban workshops</span></figcaption>
+      </figure>
+      <figure class="photo-card">
+        <a href="https://commons.wikimedia.org/wiki/File:Child_Labour_in_Brick_Kilns_of_Nepal.jpg" target="_blank" rel="noopener">
+          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Child_Labour_in_Brick_Kilns_of_Nepal.jpg?width=800" alt="Children working at a brick kiln in Nepal" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.photo-card').style.display='none'">
+        </a>
+        <figcaption><b>Brick kilns, Nepal</b><span>Whole families, including children, work the season</span></figcaption>
+      </figure>
+      <figure class="photo-card">
+        <a href="https://commons.wikimedia.org/wiki/File:Child_labour_Nepal.jpg" target="_blank" rel="noopener">
+          <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Child_labour_Nepal.jpg?width=800" alt="A child performing manual labour in Nepal" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.photo-card').style.display='none'">
+        </a>
+        <figcaption><b>Nepal</b><span>Work that replaces school days</span></figcaption>
+      </figure>
+    </div>
+    <p class="photo-credit">Source: Wikimedia Commons, <a href="https://commons.wikimedia.org/wiki/Category:Child_labour" target="_blank" rel="noopener">Category: Child labour</a>. Photos remain the property of their authors under the licences shown on each file page.</p>
+  </div>
+</section>
+
+<section class="quote-banner">
+  <svg class="quote-banner-pattern" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <pattern id="warli" width="80" height="80" patternUnits="userSpaceOnUse">
+        <circle cx="40" cy="18" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <line x1="40" y1="22" x2="40" y2="34" stroke="currentColor" stroke-width="1.4"/>
+        <line x1="40" y1="26" x2="32" y2="32" stroke="currentColor" stroke-width="1.4"/>
+        <line x1="40" y1="26" x2="48" y2="32" stroke="currentColor" stroke-width="1.4"/>
+        <line x1="40" y1="34" x2="34" y2="44" stroke="currentColor" stroke-width="1.4"/>
+        <line x1="40" y1="34" x2="46" y2="44" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M4 66h20l6-10 6 10h20" fill="none" stroke="currentColor" stroke-width="1.2"/>
+      </pattern>
+    </defs>
+    <rect width="400" height="200" fill="url(#warli)"/>
+  </svg>
+  <div class="wrap quote-banner-inner">
+    <svg width="28" height="22" viewBox="0 0 28 22" fill="none" class="quote-mark"><path d="M0 22V12.8C0 5.3 4.9 0.8 12 0L13 3.6C8.6 4.6 6.4 7 6.2 10.6H12V22H0ZM16 22V12.8C16 5.3 20.9 0.8 28 0L29 3.6C24.6 4.6 22.4 7 22.2 10.6H28V22H16Z" fill="currentColor"/></svg>
+    <p class="quote-text">Every child pulled out of a field or a factory is a future the country gets back — <em>this system exists so that no district finds out too late.</em></p>
+    <p class="quote-attr">— CLRI Project charter</p>
+  </div>
+</section>
+
+<section class="section" style="background:var(--bg-alt, var(--surface));">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Why this matters</span>
+      <h2>The problem, in the words of the people fighting it</h2>
+      <p>Official message from the International Labour Organization (ILO) on the World Day Against Child Labour — the same body whose estimates power the statistics on this page.</p>
+    </div>
+    <div style="max-width:820px; margin:0 auto;">
+      <div style="position:relative; padding-top:56.25%; border-radius:var(--radius-lg); overflow:hidden; box-shadow:0 12px 32px rgba(0,0,0,.25);">
+        <iframe src="https://www.youtube.com/embed/XtwoMKcyD9s"
+                title="Message on World Day Against Child Labour — International Labour Organization"
+                style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen loading="lazy"></iframe>
+      </div>
+      <p style="color:var(--text-muted); font-size:12.5px; text-align:center; margin-top:10px;">Source: International Labour Organization (ILO), official YouTube channel. Embedded, not hosted — full rights remain with the ILO.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">How it works</span>
+      <h2>Detection is too late. This system predicts.</h2>
+      <p>Most child labour programs identify children who are already working. CLRI System scores risk before a child drops out — using the same signals caseworkers already collect.</p>
+    </div>
+    <div class="pillars">
+      <div class="card pillar">
+        <span class="num-tag">01 — INGEST</span>
+        <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div>
+        <h3>Bring your own survey data</h3>
+        <p>Upload household and school survey exports. The system maps your columns to its schema and validates them before anything is scored.</p>
+      </div>
+      <div class="card pillar">
+        <span class="num-tag">02 — PREDICT</span>
+        <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-6 3 3 5-8"/></svg></div>
+        <h3>Score every child, 0–100</h3>
+        <p>Nine models — from logistic regression to XGBoost — are trained and compared automatically. The best performer scores income, attendance, migration, and more.</p>
+      </div>
+      <div class="card pillar">
+        <span class="num-tag">03 — EXPLAIN</span>
+        <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div>
+        <h3>Know exactly why</h3>
+        <p>SHAP explanations turn every score into a plain-language reason, so field workers can act on it — not just trust a number.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="module-strip">
+  <div class="wrap">
+    <div class="section-head" style="margin-bottom:36px;">
+      <span class="eyebrow">Inside the platform</span>
+      <h2 style="font-size:26px;">One system, every module a caseworker needs</h2>
+    </div>
+    <div class="module-grid">
+      <div class="module-card">
+        <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+        <h4>Analytics dashboard</h4>
+        <p>District rankings, dropout and income trends, industry breakdowns.</p>
+      </div>
+      <div class="module-card">
+        <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-4.6-7-11a7 7 0 0 1 14 0c0 6.4-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+        <h4>Risk heatmap</h4>
+        <p>Village and district-level map colored by live risk band.</p>
+      </div>
+      <div class="module-card">
+        <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a3 3 0 1 0-2.8-4H8.8A3 3 0 1 0 6 8a3 3 0 0 0 2.8-2h6.4A3 3 0 0 0 18 8ZM6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6"/></svg></div>
+        <h4>Alerts</h4>
+        <p>Auto-flagged cases when risk, attendance, or income cross a threshold.</p>
+      </div>
+      <div class="module-card">
+        <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/></svg></div>
+        <h4>Reports</h4>
+        <p>Export PDF, CSV, and Excel summaries with charts and recommendations.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="cta-band">
+  <div>
+    <h2>See the scale of what this solves.</h2>
+    <p>Global and India-specific numbers on how child labour affects education, health, and long-term outcomes — with sources.</p>
+  </div>
+  <a href="{{ url_for('impact') }}" class="btn btn-primary">Read the impact report</a>
+</div>
+
+{% endblock %}

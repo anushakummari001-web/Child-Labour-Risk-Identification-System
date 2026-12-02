@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Risk map — CLRI System{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/MarkerCluster.css') }}">
+{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-toolbar">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span>Risk map</h1>
+      <p><span id="map-count">{{ count }}</span> geo-located children · switch between clusters, a density heatmap, individual points and district summaries</p>
+    </div>
+  </div>
+
+  <div class="map-toolbar">
+    <div class="seg" role="group" aria-label="Map layer">
+      <button type="button" data-layer="cluster" aria-pressed="true">Clusters</button>
+      <button type="button" data-layer="heat" aria-pressed="false">Heatmap</button>
+      <button type="button" data-layer="points" aria-pressed="false">Points</button>
+      <button type="button" data-layer="district" aria-pressed="false">Districts</button>
+    </div>
+    <div class="band-toggles" role="group" aria-label="Risk bands shown" id="band-toggles"></div>
+  </div>
+
+  <div class="map-layout">
+    <div id="map" role="application" aria-label="Interactive risk map"></div>
+    <div class="panel">
+      <h3>District ranking</h3>
+      <div class="sub">Average risk score · click to zoom</div>
+      <div class="district-list" id="district-list"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.markercluster.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet-heat.js') }}"></script>
+<script>
+(function () {
+  L.Icon.Default.imagePath = "{{ url_for('static', filename='vendor/leaflet/images/') }}";
+  var BANDS = {{ bands_json|safe }};
+  // [id, lat, lng, score, bandIdx, age, gender, village, district]
+  var pts = {{ points_json|safe }};
+  var dists = {{ districts_json|safe }};
+  var CHILD_URL = "{{ url_for('children_list') }}";
+  var _bandFallback = { Low: '#4C8B6B', Medium: '#E3A63D', High: '#B24A3C', Critical: '#8C3627' };
+  function bandColor(n) { try { if (window.CLRI && window.CLRI.band) return window.CLRI.band(n); } catch (e) {} return _bandFallback[n]; }
+  function col(i) { return bandColor(BANDS[i]); }
+  function bandOf(avg) { return avg <= 30 ? 0 : avg <= 60 ? 1 : avg <= 80 ? 2 : 3; }
+  var visible = BANDS.map(function () { return true; });
+
+  var map = L.map('map', { preferCanvas: true }).setView([{{ center_lat }}, {{ center_lng }}], 7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 18 }).addTo(map);
+  if (pts.length) map.fitBounds(L.latLngBounds(pts.map(function (p) { return [p[1], p[2]]; })), { padding: [30, 30] });
+
+  function popup(p) {
+    return '<b><a href="' + CHILD_URL + '/' + encodeURIComponent(p[0]) + '">' + p[0] + '</a></b><br>' + p[7] + ', ' + p[8] +
+      '<br>Age ' + p[5] + ' · ' + p[6] + '<br>Risk score: <b>' + p[3] + '</b> (' + BANDS[p[4]] + ')';
+  }
+  function shown() { return pts.filter(function (p) { return visible[p[4]]; }); }
+
+  var layers = {};
+  function build(name) {
+    var data = shown();
+    if (name === 'cluster') {
+      var g = L.markerClusterGroup({
+        chunkedLoading: true, maxClusterRadius: 55,
+        iconCreateFunction: function (c) {
+          var n = c.getChildCount(), size = n > 500 ? 54 : n > 50 ? 44 : 34;
+          // colour the ring by the worst average band inside
+          return L.divIcon({ html: '<div style="border-color:' + col(bandOf(c.getAllChildMarkers().reduce(function (a, m) { return a + m.options.score; }, 0) / n)) + '">' + n + '</div>',
+            className: 'marker-cluster-clri', iconSize: [size, size] });
+        }
+      });
+      g.addLayers(data.map(function (p) {
+        return L.circleMarker([p[1], p[2]], { radius: 6, color: col(p[4]), fillColor: col(p[4]), fillOpacity: .8, weight: 1, score: p[3] }).bindPopup(popup(p));
+      }));
+      return g;
+    }
+    if (name === 'heat') {
+      return L.heatLayer(data.map(function (p) { return [p[1], p[2], Math.max(0.1, p[3] / 100)]; }), { radius: 18, blur: 20, maxZoom: 11,
+        gradient: { 0.2: col(0), 0.5: col(1), 0.75: col(2), 1.0: col(3) } });
+    }
+    if (name === 'points') {
+      var grp = L.layerGroup();
+      data.forEach(function (p) { L.circleMarker([p[1], p[2]], { radius: 4, color: col(p[4]), fillColor: col(p[4]), fillOpacity: .75, weight: 1 }).bindPopup(popup(p)).addTo(grp); });
+      return grp;
+    }
+    var dg = L.layerGroup();
+    dists.forEach(function (d) {
+      if (d.lat == null) return;
+      var b = bandOf(d.avg), r = 10 + Math.sqrt(d.count) * 0.9;
+      L.circleMarker([d.lat, d.lng], { radius: Math.min(r, 40), color: col(b), fillColor: col(b), fillOpacity: .35, weight: 2 })
+        .bindPopup('<b>' + d.district + '</b><br>' + d.count + ' children<br>Avg risk <b>' + d.avg + '</b><br>' + d.high + ' High/Critical<br><a href="' + CHILD_URL + '?district=' + encodeURIComponent(d.district) + '">Open records →</a>').addTo(dg);
+    });
+    return dg;
+  }
+
+  var current = 'cluster';
+  function show(name) {
+    if (layers[current]) map.removeLayer(layers[current]);
+    current = name; layers[name] = build(name); map.addLayer(layers[name]);
+    document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.layer === name); });
+    document.getElementById('map-count').textContent = name === 'district' ? dists.length + ' districts' : shown().length;
+  }
+  document.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.layer); }); });
+
+  // Band toggles
+  var tg = document.getElementById('band-toggles');
+  BANDS.forEach(function (b, i) {
+    var el = document.createElement('button'); el.type = 'button'; el.className = 'band-toggle'; el.setAttribute('aria-pressed', 'true');
+    el.innerHTML = '<i style="background:' + col(i) + '"></i>' + b;
+    el.addEventListener('click', function () { visible[i] = !visible[i]; el.setAttribute('aria-pressed', visible[i]); show(current); });
+    tg.appendChild(el);
+  });
+
+  // District ranking panel
+  var list = document.getElementById('district-list');
+  list.innerHTML = dists.length ? dists.map(function (d, i) {
+    return '<div class="district-row" tabindex="0" role="button" data-i="' + i + '"><span style="flex:0 0 96px;overflow:hidden;text-overflow:ellipsis;">' + d.district +
+      '</span><span class="bar"><i style="width:' + d.avg + '%;background:' + col(bandOf(d.avg)) + '"></i></span><b>' + d.avg + '</b></div>';
+  }).join('') : '<div class="state-box"><p>No geo-located records in your scope yet.</p></div>';
+  list.addEventListener('click', function (e) {
+    var r = e.target.closest('.district-row'); if (!r) return;
+    var d = dists[+r.dataset.i]; if (d && d.lat != null) map.flyTo([d.lat, d.lng], 10, { duration: .8 });
+  });
+  list.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.target.click(); });
+
+  show('cluster');
+})();
+</script>
+{% endblock %}

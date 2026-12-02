@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Command centre — CLRI{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+{% endblock %}
+{% from "_px_macros.html" import kpi as kpi_card, card, ico %}
+
+{% block content %}
+<div class="px-wrap">
+  <div class="px-print-head"><img src="{{ url_for('static', filename='img/clri-logo.svg') }}" alt="CLRI"><small>Risk intelligence report · {{ dashboard_updated_at }} · {{ ('Last ' ~ filter_days ~ ' days') if filter_days else 'All time' }}{{ ' · ' ~ filter_district if filter_district }}</small></div>
+
+  <header class="px-head">
+    <div>
+      <span class="px-eyebrow">Admin command centre</span>
+      <h1>Child-protection <em>risk intelligence</em></h1>
+      <p>{{ '{:,}'.format(total_children) }} children scored across {{ district_count }} district{{ 's' if district_count != 1 }}{% if filter_district %} · filtered to <b>{{ filter_district }}</b>{% endif %}. Every figure below is computed live from the CLRI database.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <span class="px-live off" id="px-live"><i></i><span id="px-live-state">Connecting…</span></span>
+      <span class="px-live" title="Best model by ROC-AUC">{{ best_model }} · AUC {{ best_auc }}</span>
+    </div>
+  </header>
+
+  <form class="px-toolbar" method="get" id="dash-filters" aria-label="Dashboard filters">
+    <div class="px-seg" role="group" aria-label="Date range">
+      <a href="{{ url_for('dashboard', district=filter_district or None) }}" {% if not filter_days %}aria-current="true"{% endif %}>All time</a>
+      {% for n in (7, 14, 30, 90) %}<a href="{{ url_for('dashboard', days=n, district=filter_district or None) }}" {% if filter_days == n %}aria-current="true"{% endif %}>{{ n }}d</a>{% endfor %}
+    </div>
+    {% if filter_days %}<input type="hidden" name="days" value="{{ filter_days }}">{% endif %}
+    {% if filter_districts and filter_districts|length > 1 %}
+    <label>District
+      <select name="district" onchange="this.form.submit()" aria-label="Filter by district">
+        <option value="">All districts</option>
+        {% for d in filter_districts %}<option value="{{ d }}" {{ 'selected' if d == filter_district }}>{{ d }}</option>{% endfor %}
+      </select></label>
+    {% endif %}
+    <span class="px-spacer"></span>
+    <span style="font:500 11.5px var(--font-mono);color:var(--text-muted)">Updated <span id="px-updated">{{ dashboard_updated_at }}</span></span>
+    <div class="px-menu">
+      <button type="button" class="btn btn-primary" data-px-menu aria-haspopup="true" aria-expanded="false" style="padding:9px 16px;font-size:13.5px">Export report ▾</button>
+      <div class="px-menu-panel" hidden>
+        <a href="{{ url_for('export_pdf') }}">Executive PDF report<small>KPIs, district ranking, recommendations</small></a>
+        <a href="{{ url_for('export_xlsx') }}">Excel workbook<small>All scored children in your scope</small></a>
+        <a href="{{ url_for('export_csv', district=filter_district or None) }}">CSV · current area<small>Every record in view</small></a>
+        <a href="{{ url_for('children_export_csv', risk='High', district=filter_district or None) }}">CSV · high-risk children</a>
+        <a href="{{ url_for('children_export_csv', risk='Critical', district=filter_district or None) }}">CSV · critical children</a>
+        <button type="button" data-print>Print / save dashboard as PDF</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="px-kpis" aria-label="Key indicators">
+    {{ kpi_card('Children assessed', total_children, 'gold', 'users', '<span class="px-chip">+' ~ kpi.new_children ~ '</span> ' ~ kpi.period_label, live='total_children', spark='sparkChildren', href=url_for('children_list')) }}
+    {{ kpi_card('Average risk score', kpi.avg_risk, 'teal', 'pulse', 'out of 100 · all scored children', dec=1) }}
+    {{ kpi_card('High + critical', kpi.high, 'red', 'warn', '<span class="px-chip">' ~ kpi.high_pct ~ '%</span> of children', href=url_for('children_list', risk='High')) }}
+    {{ kpi_card('Avg. attendance', kpi.avg_att, 'green', 'book', kpi.dropout_pct ~ '% have dropped out', dec=1, suffix='%') }}
+    {{ kpi_card('Open alerts', alert_open, 'red', 'bell', '<span class="px-chip">+' ~ kpi.new_alerts ~ '</span> ' ~ kpi.period_label, live='alert_open', href=url_for('alerts')) }}
+    {{ kpi_card('Active cases', cases_open, 'gold', 'case', 'open or in follow-up', live='cases_open', href=url_for('cases_list')) }}
+    {{ kpi_card('Complaints pending', complaints_new, 'teal', 'chat', '<span class="px-chip">+' ~ kpi.new_complaints ~ '</span> ' ~ kpi.period_label, live='complaints_new', href=url_for('admin_complaints')) }}
+    {{ kpi_card('Districts covered', district_count, 'green', 'map', 'with scored children') }}
+  </div>
+
+  <div class="px-grid">
+    <section class="px-card px-reveal px-span-5">
+      <div class="px-card-h"><div><h3>{{ ico('shield') }}Risk distribution</h3><p>Click a band or slice to open those children</p></div>
+        <div class="px-tools"><button type="button" class="px-iconbtn" data-png="riskDonut" aria-label="Download risk distribution as PNG">{{ ico('download') }}</button></div></div>
+      <div class="px-donut-wrap">
+        <div class="px-chart sm is-loading"><canvas id="riskDonut" role="img" aria-label="Risk band distribution"></canvas><div class="px-empty">No scored children yet.</div></div>
+        <div class="px-band-list" id="band-list">
+          {% for b in ['Low','Medium','High','Critical'] %}
+          <a class="px-band-row" style="--c:var(--band-{{ b|lower }});text-decoration:none" href="{{ url_for('children_list', risk=b, district=filter_district or None) }}"><i></i><span>{{ b }}{% if total_children %}<small>{{ '%.1f'|format(100 * risk_counts[b] / total_children) }}%</small>{% endif %}</span><b>{{ '{:,}'.format(risk_counts[b]) }}</b></a>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="px-card px-reveal px-span-4">
+      <div class="px-card-h"><div><h3>{{ ico('layers') }}Area ranking</h3><p>Average risk score · click to drill down</p></div></div>
+      <div class="px-rank" id="districtRank"></div>
+    </section>
+
+    <section class="px-card px-reveal px-span-3">
+      <div class="px-card-h"><div><h3>{{ ico('cpu') }}System health</h3><p>Model, scoring and queues</p></div></div>
+      {% if system_health %}
+      <div class="px-health">
+        <div><b>{{ system_health.model_version }}</b><span>Scoring model</span></div>
+        <div><b>{{ system_health.last_scored }}</b><span>Last scoring run</span></div>
+        <div><b>{{ system_health.active_users }}</b><span>Active users</span></div>
+        <div><b>{{ system_health.critical_alerts }}</b><span>Critical alerts</span></div>
+      </div>
+      {% endif %}
+      <ul class="px-task" style="margin-top:12px">
+        <li><a href="{{ url_for('admin_users') }}">Pending staff accounts</a><span class="meta">{{ pending_accounts or 0 }}</span></li>
+        <li><a href="{{ url_for('admin_complaints') }}">Complaints to review</a><span class="meta">{{ complaints_new }}</span></li>
+        <li><a href="{{ url_for('admin_models') }}">Model management</a><span class="meta">open →</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="px-section-title">Trends &amp; live activity</div>
+  <div class="px-grid">
+    {{ card('Risk trend over time', 'Average score and High/Critical volume scored per month', 'chart', 'riskTrendChart', 'px-span-8', 'lg') }}
+    <section class="px-card px-reveal px-span-4">
+      <div class="px-card-h"><div><h3>{{ ico('pulse') }}Live activity</h3><p>Alerts, complaints &amp; system events</p></div><span class="px-live"><i></i>Live</span></div>
+      <ul class="px-timeline" id="timeline" aria-live="polite"><li class="px-notif-empty">Loading…</li></ul>
+    </section>
+  </div>
+
+  <div class="px-section-title">Geographic risk</div>
+  <div class="px-grid">
+    <section class="px-card px-reveal px-span-12">
+      <div class="px-card-h"><div><h3>{{ ico('map') }}Interactive risk heatmap</h3><p id="riskMap-count">Loading geo-located children…</p></div>
+        <div class="px-seg" role="group" aria-label="Map layer"><button type="button" data-map-mode="heat" aria-pressed="true">Heat</button><button type="button" data-map-mode="districts" aria-pressed="false">Districts</button><button type="button" data-map-mode="villages" aria-pressed="false">Villages</button></div></div>
+      <div class="px-map tall" id="riskMap" role="application" aria-label="Interactive risk heatmap">
+        <div class="px-map-loading"><div class="px-spinner"></div></div>
+        <div class="px-map-ov">Risk intensity<div class="scale"></div><div class="lbls"><span>LOW</span><span>MEDIUM</span><span>HIGH</span><span>CRITICAL</span></div></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="px-section-title">Risk drivers</div>
+  <div class="px-grid">
+    {{ card('Area-wise risk comparison', 'Risk-band mix per area — riskiest first (click a bar to drill)', 'layers', 'areaRiskChart', 'px-span-7', 'lg') }}
+    {{ card('Risk-factor analysis', 'Average risk with vs. without each household factor', 'warn', 'factorChart', 'px-span-5', 'lg') }}
+    {{ card('School attendance vs. risk', 'Average score per attendance band', 'book', 'attendanceRiskChart', 'px-span-4', '') }}
+    {{ card('Income vs. risk', 'Sampled households · click a point to open the child', 'chart', 'incomeScatterChart', 'px-span-5', '') }}
+    {{ card('Top model drivers (SHAP)', 'Mean absolute contribution', 'cpu', 'shapChart', 'px-span-3', '') }}
+  </div>
+
+  <div class="px-section-title">Age, gender &amp; work</div>
+  <div class="px-grid">
+    {{ card('Age × risk band', 'How each age group splits across bands', 'users', 'ageRiskChart', 'px-span-4', 'sm') }}
+    {{ card('Age × gender', 'Average risk by age group and gender', 'users', 'ageGenderChart', 'px-span-4', 'sm') }}
+    {{ card('Gender: attendance &amp; risk', 'Average attendance % and risk score', 'users', 'genderRiskChart', 'px-span-4', 'sm') }}
+    {{ card('Industries of employment', 'Where working children are found', 'case', 'industryChart', 'px-span-6', 'sm') }}
+    {{ card('Child registrations', 'New children added per month', 'users', 'regTrendChart', 'px-span-6', 'sm') }}
+  </div>
+
+  <div class="px-section-title">Complaints &amp; response</div>
+  <div class="px-kpis" style="margin-bottom:18px">
+    {{ kpi_card('Complaints in view', cstats.total, 'teal', 'chat', ('last ' ~ filter_days ~ ' days') if filter_days else 'all time') }}
+    {{ kpi_card('Resolution rate', cstats.resolved_pct, 'green', 'shield', cstats.resolved ~ ' resolved or actioned', dec=1, suffix='%') }}
+    {{ kpi_card('Urgent / high priority', cstats.urgent, 'red', 'warn', 'needs fast triage') }}
+    {{ kpi_card('Avg. days to resolve', cstats.avg_days if cstats.avg_days is not none else 0, 'gold', 'pulse', ('created → last update' if cstats.avg_days is not none else 'no resolved complaints yet'), dec=1) }}
+  </div>
+  <div class="px-grid">
+    {{ card('Complaints by type', 'What the public is reporting', 'chat', 'cTypeChart', 'px-span-4', 'sm') }}
+    {{ card('Complaint pipeline', 'Where each complaint sits today', 'layers', 'cStatusChart', 'px-span-4', 'sm') }}
+    {{ card('Complaints over time', 'Monthly volume', 'chart', 'cMonthChart', 'px-span-4', 'sm') }}
+    {{ card('Case pipeline', 'Cases by workflow stage', 'case', 'casePipelineChart', 'px-span-4', 'sm') }}
+    {{ card('Alert severity', 'Alerts raised in the selected period', 'bell', 'alertSevChart', 'px-span-4', 'sm') }}
+    {{ card('Complaints by district', 'Top areas by volume', 'map', 'cDistrictChart', 'px-span-4', 'sm') }}
+  </div>
+
+  <div class="px-section-title">Model performance</div>
+  <div class="px-grid">
+    {{ card('Model comparison', 'ROC-AUC, F1 and accuracy on the held-out test set', 'cpu', 'modelChart', 'px-span-5', 'lg') }}
+    {{ card('ROC curves', 'Best model highlighted · top-left is better', 'chart', 'rocChart', 'px-span-4', 'lg') }}
+    <section class="px-card px-reveal px-span-3">
+      <div class="px-card-h"><div><h3>{{ ico('cpu') }}Confusion matrix</h3><p>{{ best_model }} · test set</p></div></div>
+      <div id="confusion"></div>
+      <div class="px-statrow" id="best-metrics"></div>
+    </section>
+  </div>
+
+  {% if org_overview %}
+  <div class="px-section-title">Partner organisations</div>
+  <section class="px-card px-reveal" style="margin-bottom:18px">
+    <div style="overflow-x:auto"><table class="px-table">
+      <thead><tr><th>Organisation</th><th>Staff</th><th>Active</th><th>Field workers</th><th>Coordinators</th><th>NGO admins</th><th>Districts</th></tr></thead>
+      <tbody>{% for org in org_overview %}<tr><td><b>{{ org.name }}</b></td><td>{{ org.total }}</td><td>{{ org.active }}</td><td>{{ org.field_workers }}</td><td>{{ org.coordinators }}</td><td>{{ org.ngo_admins }}</td><td>{{ org.districts|join(', ') or '—' }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet-heat.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dash.js') }}"></script>
+<script>
+(function () {
+  var D = window.CLRIDash, S = D.std;
+  var CHILD_URL = "{{ url_for('children_list') }}";
+  var risk = {{ risk_counts_json|safe }}, dist = {{ district_chart_json|safe }}, trend = {{ risk_trend_json|safe }};
+  var reg = {{ trend_chart_json|safe }}, ind = {{ industry_chart_json|safe }}, shap = {{ shap_chart_json|safe }};
+  var gender = {{ gender_chart_json|safe }}, cases = {{ case_pipeline_json|safe }}, sev = {{ alert_sev_json|safe }};
+  var fac = {{ factor_json|safe }}, att = {{ attendance_risk_json|safe }}, inc = {{ income_scatter_json|safe }}, ageRisk = {{ age_risk_json|safe }};
+  var mix = {{ area_mix_json|safe }}, ageG = {{ age_gender_json|safe }}, cs = {{ complaint_stats_json|safe }}, perf = {{ model_perf_json|safe }};
+
+  D.add("riskDonut", S.riskDonut(risk, function (b) { location.href = CHILD_URL + "?risk=" + encodeURIComponent(b){% if filter_district %} + "&district=" + encodeURIComponent({{ filter_district|tojson }}){% endif %}; }));
+  D.add("riskTrendChart", S.riskTrend(trend));
+  D.add("areaRiskChart", S.areaMix(mix, function (n, k) { if (k === "district") D.drill(n); else if (k === "village") D.drill(dist.district || "", n); }));
+  D.add("factorChart", S.factors(fac));
+  D.add("attendanceRiskChart", S.attendance(att));
+  D.add("incomeScatterChart", S.scatter(inc, CHILD_URL));
+  D.add("shapChart", S.hbar(shap.labels, shap.values, "goldStrong", "Mean |SHAP|"));
+  D.add("ageRiskChart", S.ageBand(ageRisk));
+  D.add("ageGenderChart", S.ageGender(ageG));
+  D.add("genderRiskChart", S.genderBars(gender));
+  D.add("industryChart", S.hbar(ind.labels, ind.values, "brick", "Children"));
+  D.add("regTrendChart", S.line(reg.labels, reg.values, "New children", "teal"));
+  D.add("cTypeChart", S.donut(cs.types.labels, cs.types.values, function (T, l, i) { return [T.gold, T.teal, T.brick, T.green, T.bands.Critical, T.goldStrong][i % 6]; }, "complaints"));
+  D.add("cStatusChart", S.vbar(cs.status.labels, cs.status.values, function (T, l, i) { return [T.bands.High, T.gold, T.teal, T.green, T.green, T.muted][i % 6]; }, "Complaints"));
+  D.add("cMonthChart", S.line(cs.monthly.labels, cs.monthly.values, "Complaints", "gold"));
+  D.add("casePipelineChart", S.vbar(cases.labels, cases.values, function (T, l, i) { return [T.brick, T.gold, T.green][i % 3]; }, "Cases"));
+  D.add("alertSevChart", S.vbar(sev.labels, sev.values, function (T, l) { return T.bands[l]; }, "Alerts"));
+  D.add("cDistrictChart", S.hbar(cs.districts.labels, cs.districts.values, "teal", "Complaints"));
+  D.add("modelChart", S.models(perf));
+  D.add("rocChart", S.roc(perf));
+
+  D.rank(document.getElementById("districtRank"), dist.labels.map(function (n, i) { return { name: n, avg: dist.values[i] }; }),
+    function (r) { if (dist.kind === "village") D.drill(dist.district, r.name); else D.drill(r.name); });
+
+  D.confusion(document.getElementById("confusion"), perf.confusion);
+  var bm = perf.models.filter(function (m) { return m.name === perf.best; })[0];
+  if (bm) document.getElementById("best-metrics").innerHTML = [["Precision", bm.precision], ["Recall", bm.recall], ["F1", bm.f1], ["CV acc.", bm.cv]].map(function (x) { return "<div><b>" + (x[1] == null ? "—" : (+x[1]).toFixed(3)) + "</b><span>" + x[0] + "</span></div>"; }).join("");
+
+  D.spark(document.getElementById("sparkChildren"), reg.values, getComputedStyle(document.documentElement).getPropertyValue("--gold").trim());
+
+  D.boot(); D.timeline("timeline");
+  D.map("riskMap", { district: {{ (filter_district or '')|tojson }} });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Manage users — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-toolbar">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span>Manage users</h1>
+      {% if is_super %}
+      <p>{{ all_count }} total &middot; pending requests need activation before they can log in</p>
+      {% else %}
+      <p>{{ all_count }} in {{ session.get('organization_name') or 'your organization' }} &middot; you can only manage staff in your own NGO</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div style="display:flex; gap:8px; margin-bottom:18px; border-bottom:1px solid var(--border); flex-wrap:wrap;">
+    {% for key, label, count in tabs %}
+    <a href="{{ url_for('admin_users', tab=key) }}"
+       style="padding:10px 16px; font-size:13.5px; font-weight:600; text-decoration:none; border-bottom:2px solid {{ 'var(--gold-strong)' if tab==key else 'transparent' }}; color:{{ 'var(--text)' if tab==key else 'var(--text-muted)' }};">
+      {{ label }}{% if count %} <span style="opacity:.65; font-weight:400;">({{ count }})</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Organization</th><th>District scope</th><th>Status</th><th>Joined</th><th></th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u.full_name }}</td>
+          <td style="font-family:var(--font-mono);">{{ u.username }}</td>
+          <td style="color:var(--text-muted);">{{ u.email or '—' }}</td>
+          <td>
+            <form method="post" class="inline-form">
+              <input type="hidden" name="user_id" value="{{ u.user_id }}">
+              <input type="hidden" name="action" value="set_role">
+              <select name="role" onchange="this.form.submit()" {{ 'disabled' if u.username == session.get('user') }}
+                      style="font-size:12.5px; padding:5px 8px; border-radius:6px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text);">
+                {% for value, label in role_choices %}
+                <option value="{{ value }}" {{ 'selected' if u.role==value }}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+            {% if u.requested_role and u.requested_role != u.role %}
+            <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">requested: {{ u.requested_role }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if u.role in ('ngo_user', 'coordinator', 'ngo_admin') and is_super %}
+            <form method="post" class="inline-form">
+              <input type="hidden" name="user_id" value="{{ u.user_id }}">
+              <input type="hidden" name="action" value="set_organization">
+              <select name="organization_id" onchange="this.form.submit()" style="font-size:12.5px; padding:5px 8px; border-radius:6px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text);">
+                <option value="">No organization</option>
+                {% for o in organizations %}
+                <option value="{{ o.org_id }}" {{ 'selected' if u.organization_id==o.org_id }}>{{ o.name }}</option>
+                {% endfor %}
+              </select>
+            </form>
+            {% elif u.role in ('ngo_user', 'coordinator', 'ngo_admin') and u.organization %}
+            <span style="color:var(--text-muted); font-size:12.5px;">{{ u.organization.name }} <span title="Only a platform admin can move a user to a different organization.">(fixed)</span></span>
+            {% else %}
+            <span style="color:var(--text-muted); font-size:12.5px;">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u.role in ('ngo_user', 'coordinator', 'nodal_officer') %}
+            <form method="post" class="inline-form">
+              <input type="hidden" name="user_id" value="{{ u.user_id }}">
+              <input type="hidden" name="action" value="set_district">
+              <select name="assigned_district" onchange="this.form.submit()" style="font-size:12.5px; padding:5px 8px; border-radius:6px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text);">
+                <option value="">{{ "All districts worked by their org" if u.role == 'coordinator' else 'All districts' }}</option>
+                {% for d in districts %}
+                <option value="{{ d }}" {{ 'selected' if u.assigned_district==d }}>{{ d }}</option>
+                {% endfor %}
+              </select>
+            </form>
+            {% elif u.role == 'ngo_admin' %}
+            <span style="color:var(--text-muted); font-size:12.5px;">Every district worked by anyone in their org</span>
+            {% elif u.role == 'viewer' %}
+            <span style="color:var(--text-muted); font-size:12.5px;">None yet — change their role above to grant access</span>
+            {% else %}
+            <span style="color:var(--text-muted); font-size:12.5px;">All districts (read-only){{ '' if u.role != 'admin' else ', full control' }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u.is_active %}<span class="status-pill resolved">Active</span>
+            {% else %}<span class="status-pill new">Pending</span>{% endif %}
+          </td>
+          <td style="font-size:12.5px; color:var(--text-muted);">{{ u.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            <form method="post" class="inline-form">
+              <input type="hidden" name="user_id" value="{{ u.user_id }}">
+              {% if not u.is_active %}
+              <button class="btn-xs" name="action" value="activate">Activate</button>
+              {% else %}
+              <button class="btn-xs" name="action" value="deactivate">Deactivate</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if not users %}
+    <p style="color:var(--text-muted); font-size:13.5px; padding:24px; text-align:center;">No users in this view yet.</p>
+    {% endif %}
+  </div>
+  <div style="height:60px;"></div>
+</div>
+{% endblock %}

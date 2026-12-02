@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Government Schemes — CLRI{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-toolbar">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8Z"/><path d="M16.5 8a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8Z"/></svg></span>Government Schemes</h1>
+      <p>Welfare schemes children and families in the system may be eligible for. Each child's page shows a short-list matched to their profile.</p>
+    </div>
+  </div>
+
+  <div class="tabs">
+    {% for c in ['All'] + categories %}
+    <a href="{{ url_for('schemes_list', category=c) }}" class="{{ 'active' if category==c }}">{{ c }}</a>
+    {% endfor %}
+  </div>
+
+  {% if schemes %}
+  <div style="display:grid; gap:14px;">
+    {% for s in schemes %}
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <h3 style="margin:0 0 6px;">{{ s.name }}</h3>
+        <span class="badge badge-info">{{ s.category }}</span>
+      </div>
+      <p style="font-size:14px; color:var(--text-muted); margin:0 0 10px;">{{ s.description }}</p>
+      <div style="font-size:12.5px; color:var(--text-muted); display:flex; gap:16px; flex-wrap:wrap;">
+        <span>Ages {{ s.min_age }}–{{ s.max_age }}</span>
+        {% if s.max_monthly_income %}<span>Household income under ₹{{ '{:,.0f}'.format(s.max_monthly_income) }}/mo</span>{% endif %}
+        {% if s.target_group %}<span>Focus: {{ s.target_group }}</span>{% endif %}
+        <span>{{ s.state }}</span>
+        {% if s.official_link %}<a href="{{ s.official_link }}" target="_blank" rel="noopener" style="color:var(--gold-strong);">Official page →</a>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2 4 5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V5l-8-3Z"/></svg>
+    <p>No schemes in this category yet.</p>
+  </div>
+  {% endif %}
+  <div style="height:60px;"></div>
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Raise a Complaint — CLRI{% endblock %}
+{% block content %}
+
+<div class="complaint-hero">
+  <div class="wrap">
+    <span class="eyebrow" style="color:var(--gold);">Report a concern</span>
+    <h1>Seen a child at risk? Say something.</h1>
+    <p>Anyone can raise a complaint here — no account needed. You'll get a tracking code so you can follow up, and you may report anonymously if you prefer.</p>
+  </div>
+</div>
+
+<div class="wrap" style="padding:40px 0 90px; max-width:760px;">
+  <div class="panel">
+    <form method="post" enctype="multipart/form-data" data-offline-queue>
+
+      <div class="checkbox-field">
+        <input type="checkbox" id="is_anonymous" name="is_anonymous" onchange="document.getElementById('complainant-fields').style.display = this.checked ? 'none' : 'grid';">
+        <label for="is_anonymous">Submit this complaint anonymously
+          <span class="hint">Your name and contact details won't be recorded at all.</span>
+        </label>
+      </div>
+
+      <div class="profile-section">
+        <h4>Your details (optional)</h4>
+        <div id="complainant-fields" class="profile-fields" style="grid-template-columns:1fr 1fr;">
+          <div class="field" style="margin:0;">
+            <label for="complainant_name">Your name</label>
+            <input type="text" id="complainant_name" name="complainant_name" placeholder="Optional">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="complainant_contact">Phone or email</label>
+            <input type="text" id="complainant_contact" name="complainant_contact" placeholder="So we can follow up, if needed">
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h4>Location</h4>
+        <div class="profile-fields" style="grid-template-columns:1fr 1fr;">
+          <div class="field" style="margin:0;">
+            <label for="state">State</label>
+            <input type="text" id="state" name="state" placeholder="e.g. Telangana">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="district">District</label>
+            <input type="text" id="district" name="district" placeholder="e.g. Hyderabad" required>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="village_area">Village / area</label>
+            <input type="text" id="village_area" name="village_area" placeholder="Locality or landmark">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="address">Address (if known)</label>
+            <input type="text" id="address" name="address" placeholder="Street, building, near...">
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h4>About the child (fill in whatever you know)</h4>
+        <div class="profile-fields" style="grid-template-columns:1fr 1fr 1fr;">
+          <div class="field" style="margin:0;">
+            <label for="child_name">Child's name</label>
+            <input type="text" id="child_name" name="child_name" placeholder="If known">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="child_age">Approx. age</label>
+            <input type="number" id="child_age" name="child_age" min="0" max="18">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="child_gender">Gender</label>
+            <select id="child_gender" name="child_gender">
+              <option value="">Unknown</option>
+              <option>Male</option><option>Female</option><option>Other</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h4>The complaint</h4>
+        <div class="field">
+          <label for="complaint_type">Type of complaint</label>
+          <select id="complaint_type" name="complaint_type" required>
+            {% for t in complaint_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="description">What did you see or hear? <span class="req-star">*</span></label>
+          <textarea id="description" name="description" rows="5" required placeholder="Describe the situation in as much detail as you're comfortable with — where, when, what the child was doing, and anything else that seems relevant." style="width:100%; padding:12px 14px; border-radius:8px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text); font-family:var(--font-body); font-size:14.5px; resize:vertical;"></textarea>
+        </div>
+        <div class="field">
+          <label for="attachment">Photo or document (optional)</label>
+          <input type="file" id="attachment" name="attachment" accept="image/*,.pdf,.doc,.docx">
+        </div>
+      </div>
+
+      <button type="submit" class="auth-submit">Submit complaint</button>
+      <p class="auth-foot">Reports are reviewed by our child-protection team. In a life-threatening emergency, please also contact local police or Childline 1098 directly.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}

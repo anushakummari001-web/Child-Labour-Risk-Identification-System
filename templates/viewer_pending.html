@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Awaiting classification — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:640px;">
+  <div class="empty-state" style="margin-top:60px; padding:48px 32px;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:40px; height:40px; color:var(--gold-strong);">
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
+    </svg>
+    <h2 style="margin:18px 0 6px; font-size:19px;">Your account is signed in, but not classified yet</h2>
+    <p style="max-width:440px; margin:0 auto;">
+      Your account was created under "Other," which starts with no data access until an admin assigns
+      it a real role — NGO field worker, coordinator, researcher, and so on. That's a deliberate safe
+      default, not an error on your end.
+      {% if requested_role %}
+      You requested <strong>{{ requested_role }}</strong> when you signed up; an admin still needs to
+      confirm that.
+      {% endif %}
+    </p>
+    <div style="display:flex; gap:10px; justify-content:center; margin-top:24px; flex-wrap:wrap;">
+      <a href="{{ url_for('messages') }}" class="btn btn-primary">Message the admin team</a>
+      <a href="{{ url_for('settings') }}" class="btn btn-ghost">View account details</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

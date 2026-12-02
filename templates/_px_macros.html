@@ -1,0 +1,45 @@
+{# Shared building blocks for the premium dashboards. #}
+{% set ICONS = {
+  'users': '<path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  'pulse': '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  'warn': '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>',
+  'book': '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8"/>',
+  'bell': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+  'case': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6"/>',
+  'chat': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>',
+  'map': '<path d="M12 21s-7-4.6-7-11a7 7 0 0 1 14 0c0 6.4-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/>',
+  'chart': '<path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 5-8"/>',
+  'shield': '<path d="M12 2 4 5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V5z"/><path d="m9 12 2 2 4-4"/>',
+  'cpu': '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  'layers': '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/>',
+  'home': '<path d="M3 21V10l9-6 9 6v11"/><path d="M9 21v-6h6v6"/>',
+  'download': '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/>',
+  'csv': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  'target': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>'
+} %}
+
+{% macro ico(name) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ICONS[name]|safe }}</svg>
+{%- endmacro %}
+
+{% macro kpi(label, value, tone, icon, foot='', live=None, dec=0, suffix='', href=None, spark=None) %}
+<{{ ('a href="' ~ href ~ '"')|safe if href else 'div' }} class="px-kpi tone-{{ tone }} px-reveal">
+  <div class="px-kpi-top"><span class="px-kpi-label">{{ label }}</span><span class="px-kpi-ico">{{ ico(icon) }}</span></div>
+  <div class="px-kpi-num"><span data-count="{{ value }}" data-dec="{{ dec }}" {% if live %}data-live="{{ live }}"{% endif %}>{{ value }}</span>{% if suffix %}<small>{{ suffix }}</small>{% endif %}</div>
+  <div class="px-kpi-foot">{{ foot|safe }}</div>
+  {% if spark %}<canvas class="px-spark" id="{{ spark }}" aria-hidden="true"></canvas>{% endif %}
+</{{ 'a' if href else 'div' }}>
+{% endmacro %}
+
+{% macro card(title, sub, icon, canvas=None, cls='', h='', export=True) %}
+<section class="px-card px-reveal {{ cls }}">
+  <div class="px-card-h">
+    <div><h3>{{ ico(icon) }}{{ title|safe }}</h3><p>{{ sub|safe }}</p></div>
+    {% if canvas and export %}<div class="px-tools">
+      <button type="button" class="px-iconbtn" data-png="{{ canvas }}" title="Download chart as image" aria-label="Download chart as PNG">{{ ico('download') }}</button>
+      <button type="button" class="px-iconbtn" data-csv="{{ canvas }}" title="Export chart data as CSV" aria-label="Export chart data as CSV">{{ ico('csv') }}</button>
+    </div>{% endif %}
+  </div>
+  {% if canvas %}<div class="px-chart {{ h }} is-loading"><canvas id="{{ canvas }}" role="img" aria-label="{{ title|striptags }}"></canvas><div class="px-empty">No data in this view yet.</div></div>{% endif %}
+</section>
+{% endmacro %}

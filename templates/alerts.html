@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Alerts — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-toolbar">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>Alerts</h1>
+      <p>Auto-generated whenever a child crosses a risk, attendance, income, working-hours, dropout, or migration threshold</p>
+    </div>
+  </div>
+
+  <div class="tabs">
+    {% for s in ['New', 'Reviewed', 'Resolved', 'All'] %}
+    <a href="{{ url_for('alerts', status=s) }}" class="{{ 'active' if status_filter==s }}">
+      {{ s }} {% if s != 'All' %}<span class="count">{{ counts.get(s, 0) }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+
+  {% if alerts %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Child</th><th>Type</th><th>Severity</th><th>Message</th><th>Raised</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr>
+          <td><a class="row-link" href="{{ url_for('child_detail', child_id=a.child_id) }}">{{ a.child_id }}</a></td>
+          <td>{{ a.alert_type }}</td>
+          <td><span class="risk-chip" style="background:var(--brick-tint); color:var(--brick-strong);">{{ a.severity }}</span></td>
+          <td style="color:var(--text-muted); font-size:13px;">{{ a.message }}</td>
+          <td style="font-size:12.5px; color:var(--text-muted);">{{ a.created_at.strftime('%d %b %Y') }}</td>
+          <td><span class="status-pill {{ a.status|lower }}">{{ a.status }}</span></td>
+          <td>
+            {% if not is_read_only %}
+            <form method="post" action="{{ url_for('alerts', status=status_filter) }}" class="inline-form">
+              <input type="hidden" name="alert_id" value="{{ a.alert_id }}">
+              {% if a.status != 'Reviewed' %}
+              <button class="btn-xs" name="status" value="Reviewed">Mark reviewed</button>
+              {% endif %}
+              {% if a.status != 'Resolved' %}
+              <button class="btn-xs" name="status" value="Resolved">Resolve</button>
+              {% endif %}
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg>
+    <p>No alerts in this view.</p>
+  </div>
+  {% endif %}
+  <div style="height:60px;"></div>
+</div>
+{% endblock %}

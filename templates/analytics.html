@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Analytics — CLRI{% endblock %}
+{% block content %}
+<div class="wrap dash-wrap">
+  <div class="dash-head">
+    <div>
+      <h1>Analytics</h1>
+      <p>Model performance and population trends across {{ total_children }} scored children.</p>
+    </div>
+    <span class="model-badge">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>
+      Best model: {{ best_model }} &middot; ROC-AUC {{ best_auc }}
+    </span>
+  </div>
+
+  <div class="dash-grid">
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span>Risk band distribution</h3>
+      <div class="sub">Share of all {{ total_children }} scored children</div>
+      <div class="chart-holder tall"><canvas id="riskDonut"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>Children registered over time</h3>
+      <div class="sub">New records added to the system, by month</div>
+      <div class="chart-holder tall"><canvas id="trendChart"></canvas></div>
+    </div>
+  </div>
+
+  {% if tier in ('full', 'org') %}
+  <div class="dash-grid thirds">
+    {% if tier == 'full' %}
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg></span>Model comparison</h3>
+      <div class="sub">ROC-AUC across all 9 trained models</div>
+      <div class="chart-holder"><canvas id="modelChart"></canvas></div>
+    </div>
+    {% endif %}
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>Top risk industries</h3>
+      <div class="sub">Where working children are employed</div>
+      <div class="chart-holder"><canvas id="industryChart"></canvas></div>
+    </div>
+    {% if tier == 'full' %}
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg></span>What drives the risk score</h3>
+      <div class="sub">Top features by mean |SHAP value|</div>
+      <div class="chart-holder"><canvas id="shapChart"></canvas></div>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="dash-grid">
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>Top risk industries</h3>
+      <div class="sub">Where working children in your area are employed</div>
+      <div class="chart-holder"><canvas id="industryChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span>Age distribution</h3>
+      <div class="sub">Where the children in your area fall in the 5–17 range</div>
+      <div class="chart-holder"><canvas id="ageChart"></canvas></div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if tier in ('full', 'org') %}
+  <div class="dash-grid">
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.4-3.6 4.3-5.5 8-5.5s6.6 1.9 8 5.5"/></svg></span>Gender &amp; attendance</h3>
+      <div class="sub">Working status and school attendance by gender</div>
+      <div class="chart-holder"><canvas id="genderRiskChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span>Age distribution</h3>
+      <div class="sub">Where the children in scope fall in the 5–17 range</div>
+      <div class="chart-holder"><canvas id="ageChart"></canvas></div>
+    </div>
+  </div>
+  {% endif %}
+  <div class="sec-title" style="margin:26px 0 12px;font-weight:600;letter-spacing:.04em;">Deeper insights</div>
+  <div class="dash-grid">
+    <div class="panel">
+      <h3>Risk mix by gender</h3>
+      <div class="sub">How Low / Medium / High / Critical children split across genders</div>
+      <div class="chart-holder"><canvas id="xGenderMix"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Family income vs risk</h3>
+      <div class="sub">Average risk score by monthly household income</div>
+      <div class="chart-holder"><canvas id="xIncome"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Working hours vs risk</h3>
+      <div class="sub">Average risk among working children, by daily hours</div>
+      <div class="chart-holder"><canvas id="xHours"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>School attendance spread</h3>
+      <div class="sub">How many children fall in each attendance band</div>
+      <div class="chart-holder"><canvas id="xAttend"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Dropout rate by age</h3>
+      <div class="sub">Share of children who have dropped out, at each age</div>
+      <div class="chart-holder"><canvas id="xDropAge"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Hot-spot districts</h3>
+      <div class="sub">Share of children rated High or Critical (top 10)</div>
+      <div class="chart-holder"><canvas id="xDistrictHi"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Migration status vs risk</h3>
+      <div class="sub">Average risk score and number of children</div>
+      <div class="chart-holder"><canvas id="xMigration"></canvas></div>
+    </div>
+  </div>
+  <div style="height:40px;"></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+(function () {
+  function v(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  Chart.defaults.color = v('--text-muted');
+  Chart.defaults.font.family = "IBM Plex Sans";
+  Chart.defaults.font.size = 11.5;
+  var gridColor = v('--border');
+
+  var riskCounts = {{ risk_counts_json|safe }};
+  if (document.getElementById('riskDonut')) new Chart(document.getElementById('riskDonut'), {
+    type: 'doughnut',
+    data: { labels: Object.keys(riskCounts), datasets: [{ data: Object.values(riskCounts), backgroundColor: [v('--green'), v('--gold'), v('--brick'), v('--brick-strong')], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12 } } } }
+  });
+
+  var modelData = {{ model_chart_json|safe }};
+  if (document.getElementById('modelChart')) new Chart(document.getElementById('modelChart'), {
+    type: 'bar',
+    data: { labels: modelData.labels, datasets: [
+      { label: 'Accuracy', data: modelData.accuracy, backgroundColor: v('--gold'), borderRadius: 4 },
+      { label: 'ROC-AUC', data: modelData.auc, backgroundColor: v('--navy'), borderRadius: 4 }
+    ] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { min: 0, max: 1, grid: { color: gridColor } }, y: { grid: { display: false } } } }
+  });
+
+  var industryData = {{ industry_chart_json|safe }};
+  if (document.getElementById('industryChart')) new Chart(document.getElementById('industryChart'), {
+    type: 'bar',
+    data: { labels: industryData.labels, datasets: [{ data: industryData.values, backgroundColor: v('--brick'), borderRadius: 4, maxBarThickness: 26 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: gridColor } }, y: { grid: { display: false } } } }
+  });
+
+  var shapData = {{ shap_chart_json|safe }};
+  if (document.getElementById('shapChart')) new Chart(document.getElementById('shapChart'), {
+    type: 'bar',
+    data: { labels: shapData.labels, datasets: [{ data: shapData.values, backgroundColor: v('--gold-strong'), borderRadius: 4, maxBarThickness: 22 }] },
+    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: gridColor } }, y: { grid: { display: false }, ticks: { font: { size: 10.5 } } } } }
+  });
+
+  var genderData = {{ gender_chart_json|safe }};
+  if (document.getElementById('genderRiskChart')) new Chart(document.getElementById('genderRiskChart'), {
+    type: 'bar',
+    data: { labels: genderData.labels, datasets: [
+      { label: 'Avg. attendance %', data: genderData.attendance, backgroundColor: v('--green'), borderRadius: 4, maxBarThickness: 50 },
+      { label: 'Avg. risk score', data: genderData.risk, backgroundColor: v('--brick'), borderRadius: 4, maxBarThickness: 50 }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { y: { beginAtZero: true, grid: { color: gridColor } }, x: { grid: { display: false } } } }
+  });
+
+  var trendData = {{ trend_chart_json|safe }};
+  if (document.getElementById('trendChart')) new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: { labels: trendData.labels, datasets: [{ label: 'Children added', data: trendData.values, borderColor: v('--gold-strong'), backgroundColor: v('--gold-tint') || v('--gold'), fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: v('--gold-strong') }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: gridColor } }, x: { grid: { display: false } } } }
+  });
+
+  var ageData = {{ age_chart_json|safe }};
+  if (document.getElementById('ageChart')) new Chart(document.getElementById('ageChart'), {
+    type: 'bar',
+    data: { labels: ageData.labels, datasets: [{ label: 'Children', data: ageData.values, backgroundColor: v('--navy'), borderRadius: 4, maxBarThickness: 60 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: gridColor } }, x: { grid: { display: false } } } }
+  });
+})();
+</script>
+<script>
+(function () {
+  var X = {{ extras_json|safe }};
+  if (!X.has_data) return;
+  function v(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  var grid = v('--border'), C = [v('--green'), v('--gold'), v('--brick'), v('--brick-strong')];
+  var base = { responsive: true, maintainAspectRatio: false };
+  function el(id) { return document.getElementById(id); }
+  function bar(id, labels, ds, opt) {
+    if (!el(id)) return;
+    new Chart(el(id), { type: 'bar', data: { labels: labels, datasets: ds },
+      options: Object.assign({}, base, { plugins: { legend: { display: ds.length > 1, position: 'bottom', labels: { boxWidth: 10 } } },
+        scales: { y: { beginAtZero: true, grid: { color: grid } }, x: { grid: { display: false } } } }, opt || {}) });
+  }
+  bar('xGenderMix', X.gender_mix.labels, ['Low','Medium','High','Critical'].map(function (b, i) {
+    return { label: b, data: X.gender_mix.series[b], backgroundColor: C[i], borderRadius: 3 }; }),
+    { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: grid } } } });
+  bar('xIncome', X.income.labels, [{ label: 'Avg. risk', data: X.income.avg, backgroundColor: v('--brick'), borderRadius: 4, maxBarThickness: 50 }]);
+  bar('xHours', X.hours.labels, [{ label: 'Avg. risk', data: X.hours.avg, backgroundColor: v('--gold-strong'), borderRadius: 4, maxBarThickness: 50 }]);
+  bar('xAttend', X.attendance.labels, [{ label: 'Children', data: X.attendance.values, backgroundColor: [C[3], C[2], C[1], C[0]], borderRadius: 4, maxBarThickness: 60 }]);
+  bar('xDistrictHi', X.district_hi.labels, [{ label: '% High + Critical', data: X.district_hi.values, backgroundColor: v('--brick'), borderRadius: 4, maxBarThickness: 22 }],
+    { indexAxis: 'y', scales: { x: { beginAtZero: true, grid: { color: grid } }, y: { grid: { display: false } } } });
+  bar('xMigration', X.migration.labels, [
+    { label: 'Avg. risk', data: X.migration.avg, backgroundColor: '#4f9dff', borderRadius: 4, maxBarThickness: 50 },
+    { label: 'Children (count)', data: X.migration.count, backgroundColor: v('--gold'), borderRadius: 4, maxBarThickness: 50, yAxisID: 'y2' }],
+    { scales: { y: { beginAtZero: true, grid: { color: grid } }, y2: { position: 'right', beginAtZero: true, grid: { display: false } }, x: { grid: { display: false } } } });
+  if (el('xDropAge')) new Chart(el('xDropAge'), { type: 'line',
+    data: { labels: X.dropout_age.labels, datasets: [{ label: 'Dropout %', data: X.dropout_age.values, borderColor: v('--brick'), backgroundColor: 'rgba(200,80,60,.15)', fill: true, tension: .35, pointRadius: 3 }] },
+    options: Object.assign({}, base, { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: grid } }, x: { grid: { display: false } } } }) });
+})();
+</script>
+{% endblock %}

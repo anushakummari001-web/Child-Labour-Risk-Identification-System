@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Complaints Management — CLRI{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-toolbar">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Complaints Management</h1>
+      <p>{% if my_district %}Triage complaints filed in {{ my_district }} — your assigned district.{% else %}Triage every public complaint: verify, assign, and track through to resolution.{% endif %}</p>
+    </div>
+  </div>
+
+  <div class="tabs">
+    {% for s in ['All'] + complaint_statuses %}
+    <a href="{{ url_for('admin_complaints', status=s) }}" class="{{ 'active' if status_filter==s }}">
+      {{ s }} <span class="count">{{ counts.get(s, 0) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% if complaints %}
+  {% for c in complaints %}
+  <div class="panel" style="margin-bottom:14px;">
+    <div style="display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:10px;">
+      <div>
+        <span style="font-family:var(--font-mono); font-size:12.5px; color:var(--text-muted);">{{ c.complaint_code }}</span>
+        <h3 style="margin:2px 0 4px;">{{ c.complaint_type }}{% if c.child_name %} — {{ c.child_name }}{% endif %}</h3>
+        <p style="font-size:13px; color:var(--text-muted); margin:0;">
+          {{ 'Anonymous report' if c.is_anonymous else (c.complainant_name or 'Name not given') }}
+          {% if c.complainant_contact %} · {{ c.complainant_contact }}{% endif %}
+          · {{ c.village_area or '' }}{% if c.village_area and c.district %}, {% endif %}{{ c.district or '' }}
+          · {{ c.created_at.strftime('%d %b %Y, %H:%M') }}
+        </p>
+      </div>
+      <span class="status-pill {{ c.status|lower|replace(' ', '') }}" style="height:fit-content;">{{ c.status }}</span>
+    </div>
+
+    <p style="font-size:14px; line-height:1.6; background:var(--bg-alt); padding:12px 14px; border-radius:8px;">{{ c.description }}</p>
+    {% if c.attachment_path %}
+    <p style="font-size:13px;">
+      {% set is_image = c.attachment_name and c.attachment_name.lower().rsplit('.', 1)[-1] in ('png','jpg','jpeg','gif','webp') %}
+      <a href="{{ url_for('complaint_attachment', complaint_id=c.complaint_id) }}" target="_blank" rel="noopener" style="color:var(--gold-strong);">📎 {{ c.attachment_name }} ({{ 'view image' if is_image else 'open file' }})</a>
+    </p>
+    {% if is_image %}
+    <a href="{{ url_for('complaint_attachment', complaint_id=c.complaint_id) }}" target="_blank" rel="noopener">
+      <img src="{{ url_for('complaint_attachment', complaint_id=c.complaint_id) }}" alt="Complaint attachment" style="max-width:220px; max-height:220px; border-radius:8px; border:1px solid var(--border-strong); margin-bottom:10px; display:block;">
+    </a>
+    {% endif %}
+    {% endif %}
+
+    <form method="post" style="display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:10px; align-items:end; margin-top:12px;">
+      <input type="hidden" name="complaint_id" value="{{ c.complaint_id }}">
+      <div class="field" style="margin:0;">
+        <label>Status</label>
+        <select name="status">
+          {% for s in complaint_statuses %}<option value="{{ s }}" {{ 'selected' if c.status==s }}>{{ s }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field" style="margin:0;">
+        <label>Priority</label>
+        <select name="priority">
+          {% for p in complaint_priorities %}<option value="{{ p }}" {{ 'selected' if c.priority==p }}>{{ p }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field" style="margin:0;">
+        <label>Assign to</label>
+        <select name="assigned_to">
+          <option value="">Unassigned</option>
+          {% for o in officers %}<option value="{{ o }}" {{ 'selected' if c.assigned_to==o }}>{{ o }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="height:42px;">Save</button>
+      <div class="field" style="grid-column:1/-1; margin:0;">
+        <label>Resolution notes</label>
+        <input type="text" name="resolution_notes" value="{{ c.resolution_notes or '' }}" placeholder="What action was taken, or why it was dismissed">
+      </div>
+    </form>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 8a3 3 0 1 0-2.8-4H8.8A3 3 0 1 0 6 8a3 3 0 0 0 2.8-2h6.4A3 3 0 0 0 18 8ZM6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6"/></svg>
+    <p>No complaints in this view.</p>
+  </div>
+  {% endif %}
+  <div style="height:60px;"></div>
+</div>
+{% endblock %}

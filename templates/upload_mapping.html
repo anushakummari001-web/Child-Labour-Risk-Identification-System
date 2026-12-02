@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Map columns — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap" style="max-width:820px; padding-top:36px; padding-bottom:90px;">
+  <div class="page-toolbar" style="padding-top:0;">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/></svg></span>Map your columns</h1>
+      <p>"{{ filename }}" &middot; {{ row_count }} rows detected. We've guessed a mapping — check it before confirming.</p>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('survey_upload_confirm') }}">
+    <table class="mapping-table">
+      <thead><tr><th>System field</th><th>Your column</th></tr></thead>
+      <tbody>
+        {% for key, label, required in fields %}
+        <tr>
+          <td>{{ label }}{% if required %} <span class="req-star">*</span>{% endif %}</td>
+          <td>
+            <select name="map_{{ key }}">
+              <option value="">— not mapped —</option>
+              {% for col in uploaded_columns %}
+              <option value="{{ col }}" {{ 'selected' if mapping.get(key)==col }}>{{ col }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:20px;"><span class="req-star">*</span> Required. Unmapped optional fields get sensible defaults — dashboards and the risk model still run.</p>
+    <div style="display:flex; gap:12px;">
+      <a href="{{ url_for('survey_upload') }}" class="btn btn-ghost">Start over</a>
+      <button type="submit" class="btn btn-primary">Confirm &amp; ingest {{ row_count }} rows</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

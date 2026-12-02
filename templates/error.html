@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="error-shell">
+    <div class="code">ERROR {{ code }}</div>
+    <h1>{{ message }}</h1>
+    <p>Try going back, or head to the dashboard.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Back to home</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}CLRI — Child Labour Risk Identification{% endblock %}</title>
+<meta name="theme-color" content="#050A17">
+<link rel="manifest" href="{{ url_for('web_manifest') }}">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/icon.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ds.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/premium.css') }}">
+<script>
+  (function () {
+    var s = localStorage.getItem("clri-theme");
+    if (s) document.documentElement.setAttribute("data-theme", s);
+    var pal = localStorage.getItem("clri-palette"); if (pal) document.documentElement.setAttribute("data-palette", pal);
+    if (localStorage.getItem("clri-sidebar") === "collapsed") document.documentElement.classList.add("sb-collapsed");
+    var lg = localStorage.getItem("clri-lang") || "en"; document.documentElement.setAttribute("lang", lg);
+  })();
+</script>
+{% block extra_head %}{% endblock %}
+</head>
+<body data-role="{{ session.get('role') or 'public' }}">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="clri-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6D98B"/><stop offset="1" stop-color="#C8922B"/></linearGradient>
+    <linearGradient id="clri-n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16264A"/><stop offset="1" stop-color="#070D1F"/></linearGradient>
+    <symbol id="clri-mark-sym" viewBox="0 0 64 64">
+      <path d="M32 3 8 11v18c0 15.5 10 26.5 24 32 14-5.5 24-16.5 24-32V11L32 3Z" fill="url(#clri-n)" stroke="url(#clri-g)" stroke-width="2.6" stroke-linejoin="round"/>
+      <circle cx="32" cy="20.5" r="5.4" fill="url(#clri-g)"/>
+      <path d="M24.6 36.4c.4-5.3 3.4-8.4 7.4-8.4s7 3.1 7.4 8.4c-2.4 1.2-4.8 1.8-7.4 1.8s-5-.6-7.4-1.8Z" fill="url(#clri-g)"/>
+      <path d="M15.5 36.5c1.6 9 8.2 14.6 16.5 17.2 8.3-2.6 14.9-8.2 16.5-17.2" fill="none" stroke="url(#clri-g)" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<div id="offline-banner" class="offline-banner" role="status" hidden>You are offline — changes to queued forms will sync when you reconnect.</div>
+
+{% set logged_in = session.get('user') and session.get('role') != 'viewer' %}
+{% set is_admin_role = session.get('role') == 'admin' %}
+{% set is_nodal_role = session.get('role') == 'nodal_officer' %}
+
+{% macro clri_mark(size=40) %}
+<span class="brand-mark" style="width:{{ size }}px; height:{{ size }}px;" aria-hidden="true">
+  <svg viewBox="0 0 64 64"><use href="#clri-mark-sym"/></svg>
+</span>
+{% endmacro %}
+
+{% macro clri_wordmark() %}
+<span class="brand-text">
+  <span class="brand-name"><b>C</b><b>L</b><b>R</b><b>I</b></span>
+  <small>Child Labour Risk Identification</small>
+</span>
+{% endmacro %}
+
+<nav class="site-nav">
+  <div class="wrap">
+    {% if logged_in %}<button type="button" id="px-menu-btn" class="topbar-icon-btn px-menu-btn" aria-label="Open navigation" aria-controls="app-sidebar" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>{% endif %}
+    <a href="{{ url_for('index') }}" class="brand" aria-label="CLRI home">
+      {{ clri_mark() }}
+      {{ clri_wordmark() }}
+    </a>
+
+    {% if logged_in %}
+    <div class="nav-links app-topbar-links">
+      <span class="topbar-role-tag">{{ 'Administrator' if is_admin_role else (nodal_officer_label if is_nodal_role else (session.get('role') or 'staff')|replace('_',' ')|title) }}</span>
+      {% if unread_messages %}
+      <a href="{{ url_for('admin_messages') if is_admin_role else (url_for('coordinator_messages') if session.get('role') in ('coordinator','ngo_admin') and unread_messages_pool else url_for('messages')) }}" class="topbar-icon-btn" title="Unread messages">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="m4 6 8 7 8-7"/></svg>
+        <span class="nav-dot"></span>
+      </a>
+      {% endif %}
+      <button type="button" id="px-bell" class="topbar-icon-btn px-bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="px-notif" title="Notifications">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span class="px-bell-count" id="px-bell-count" hidden>0</span>
+      </button>
+      <button type="button" id="palette-open" class="topbar-icon-btn palette-trigger" aria-label="Search (Ctrl+K)" title="Search · Ctrl+K">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <span class="palette-trigger-label" data-i18n-skip>Search</span><kbd>Ctrl K</kbd>
+      </button>
+      <select id="lang-select" class="lang-select" aria-label="Language" data-i18n-skip>
+        <option value="en">EN</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option>
+      </select>
+      <button type="button" id="palette-toggle" class="theme-toggle" aria-label="Colour-blind friendly chart colours" title="Colour-blind friendly colours" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="9" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="12" cy="16" r="4"/></svg>
+      </button>
+      <button id="theme-toggle" class="theme-toggle" aria-label="Toggle light and dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+      </button>
+      <a href="{{ url_for('settings') }}" class="topbar-user {{ 'active' if active=='settings' }}">{{ session.get('name') }}</a>
+      <a href="{{ url_for('logout') }}" class="nav-cta" style="background:transparent; color:var(--text); border:1px solid var(--border-strong);">Log out</a>
+    </div>
+    {% else %}
+    <div class="nav-links">
+      <a href="{{ url_for('index') }}" class="{{ 'active' if active=='home' }}">Home</a>
+      <a href="{{ url_for('impact') }}" class="{{ 'active' if active=='impact' }}">Impact</a>
+      <a href="{{ url_for('raise_complaint') }}" class="{{ 'active' if active=='complaint' }}">Raise a Complaint</a>
+      <a href="{{ url_for('emergency_contacts') }}" class="{{ 'active' if active=='emergency' }}">Emergency Contacts</a>
+      <a href="{{ url_for('acts_and_laws') }}" class="{{ 'active' if active=='acts' }}">Acts &amp; Laws</a>
+      <select id="lang-select" class="lang-select" aria-label="Language" data-i18n-skip>
+        <option value="en">EN</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option>
+      </select>
+      <button id="theme-toggle" class="theme-toggle" aria-label="Toggle light and dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+      </button>
+      <a href="{{ url_for('login', portal='user') }}" class="btn-ghost-nav {{ 'active' if active=='login' }}">User Login</a>
+      <a href="{{ url_for('login', portal='officer') }}" class="btn-ghost-nav {{ 'active' if active=='login' }}">{{ nodal_officer_label_short }} Login</a>
+      <a href="{{ url_for('login', portal='admin') }}" class="nav-cta">Admin Login</a>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-stack" id="flash-stack">
+    {% for category, m in messages %}
+    <div class="flash-note{{ ' success' if category == 'success' }}">{{ m }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<div class="page-body {{ 'app-shell' if logged_in else '' }}">
+  {% if logged_in %}
+  <aside class="app-sidebar" id="app-sidebar">
+    <button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div class="sidebar-scroll">
+      {% if is_admin_role %}
+      <div class="sidebar-group-label">Overview</div>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if active=='dashboard' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+      <a href="{{ url_for('admin_users') }}" class="{{ 'active' if active=='admin' and request.path.startswith('/admin/users') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Users Management</a>
+
+      <div class="sidebar-group-label">Records</div>
+      <a href="{{ url_for('children_list') }}" class="{{ 'active' if active=='children' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.6-4.6 5-7 8-7s6.4 2.4 8 7"/></svg>Child Records</a>
+      <a href="{{ url_for('families_list') }}" class="{{ 'active' if active=='families' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21V10l9-6 9 6v11"/><path d="M9 21v-6h6v6"/></svg>Family Records</a>
+      <a href="{{ url_for('survey_upload') }}" class="{{ 'active' if active=='upload' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Dataset Management</a>
+
+      <div class="sidebar-group-label">Risk &amp; analytics</div>
+      <a href="{{ url_for('risk_prediction') }}" class="{{ 'active' if active=='predict' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>Risk Predictions</a>
+      <a href="{{ url_for('analytics') }}" class="{{ 'active' if active=='analytics' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 5-8"/></svg>Analytics</a>
+      <a href="{{ url_for('heatmap') }}" class="{{ 'active' if active=='heatmap' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-4.6-7-11a7 7 0 0 1 14 0c0 6.4-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>Risk Heatmap</a>
+
+      <div class="sidebar-group-label">Response</div>
+      <a href="{{ url_for('admin_complaints') }}" class="{{ 'active' if active=='complaints' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a3 3 0 1 0-2.8-4H8.8A3 3 0 1 0 6 8a3 3 0 0 0 2.8-2h6.4A3 3 0 0 0 18 8ZM6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6"/></svg>Complaints Management</a>
+      <a href="{{ url_for('admin_emergency_contacts') }}" class="{{ 'active' if active=='emergency' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 3a2 2 0 0 1-.5 2L8 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2-.5c1 .3 2 .5 3 .7a2 2 0 0 1 1.7 2Z"/></svg>Emergency Contacts</a>
+      <a href="{{ url_for('admin_schemes') }}" class="{{ 'active' if active=='schemes' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V5l-8-3Z"/></svg>Schemes</a>
+      <a href="{{ url_for('alerts') }}" class="{{ 'active' if active=='alerts' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Alerts{% if alert_open %} <span class="nav-dot"></span>{% endif %}</a>
+      <a href="{{ url_for('reports') }}" class="{{ 'active' if active=='reports' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/></svg>Reports</a>
+
+      <div class="sidebar-group-label">System</div>
+      <a href="{{ url_for('admin_models') }}" class="{{ 'active' if active=='models' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Model Management</a>
+      <a href="{{ url_for('admin_logs') }}" class="{{ 'active' if active=='admin' and request.path.startswith('/admin/logs') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>Activity Logs</a>
+      <a href="{{ url_for('acts_and_laws') }}" class="{{ 'active' if active=='acts' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21V7"/><path d="M3 5c2.5-1 6-1 9 2 3-3 6.5-3 9-2v13c-2.5-1-6-1-9 2-3-3-6.5-3-9-2Z"/></svg>Acts &amp; Laws</a>
+      <a href="{{ url_for('settings') }}" class="{{ 'active' if active=='settings' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>System Settings</a>
+      {% elif is_nodal_role %}
+      <div class="sidebar-group-label">Enforcement Console</div>
+      <a href="{{ url_for('enforcement_console') }}" class="{{ 'active' if active=='enforcement' and request.path == url_for('enforcement_console') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Console — {{ session.get('assigned_district') or 'your district' }}</a>
+      <a href="{{ url_for('admin_complaints') }}" class="{{ 'active' if active=='complaints' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a3 3 0 1 0-2.8-4H8.8A3 3 0 1 0 6 8a3 3 0 0 0 2.8-2h6.4A3 3 0 0 0 18 8ZM6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6"/></svg>Complaint Queue</a>
+      <a href="{{ url_for('enforcement_inspections') }}" class="{{ 'active' if active=='enforcement' and request.path == url_for('enforcement_inspections') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Inspections &amp; Rescue Log</a>
+      <a href="{{ url_for('cases_list') }}" class="{{ 'active' if active=='cases' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12h6M9 16h6M9 8h6"/><rect x="4" y="4" width="16" height="16" rx="2"/></svg>Cases{% if cases_open %} <span class="nav-dot"></span>{% endif %}</a>
+      <a href="{{ url_for('alerts') }}" class="{{ 'active' if active=='alerts' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Alerts{% if alert_open %} <span class="nav-dot"></span>{% endif %}</a>
+
+      <div class="sidebar-group-label">Records</div>
+      <a href="{{ url_for('children_list') }}" class="{{ 'active' if active=='children' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.6-4.6 5-7 8-7s6.4 2.4 8 7"/></svg>Child Data</a>
+      <a href="{{ url_for('families_list') }}" class="{{ 'active' if active=='families' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21V10l9-6 9 6v11"/><path d="M9 21v-6h6v6"/></svg>Family Data</a>
+      <a href="{{ url_for('risk_results') }}" class="{{ 'active' if active=='results' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Risk Results</a>
+
+      <div class="sidebar-group-label">Reference</div>
+      <a href="{{ url_for('emergency_contacts') }}" class="{{ 'active' if active=='emergency' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 3a2 2 0 0 1-.5 2L8 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2-.5c1 .3 2 .5 3 .7a2 2 0 0 1 1.7 2Z"/></svg>Emergency Contacts</a>
+      <a href="{{ url_for('schemes_list') }}" class="{{ 'active' if active=='schemes' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V5l-8-3Z"/></svg>Schemes</a>
+      <a href="{{ url_for('acts_and_laws') }}" class="{{ 'active' if active=='acts' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21V7"/><path d="M3 5c2.5-1 6-1 9 2 3-3 6.5-3 9-2v13c-2.5-1-6-1-9 2-3-3-6.5-3-9-2Z"/></svg>Acts &amp; Laws</a>
+      <a href="{{ url_for('reports') }}" class="{{ 'active' if active=='reports' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/></svg>Reports</a>
+
+      <div class="sidebar-group-label">You</div>
+      <a href="{{ url_for('messages') }}" class="{{ 'active' if active=='messages' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="m4 6 8 7 8-7"/></svg>Messages{% if unread_messages %} <span class="nav-dot"></span>{% endif %}</a>
+      <a href="{{ url_for('settings') }}" class="{{ 'active' if active=='settings' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="7.5" r="4.5"/></svg>Profile</a>
+      {% else %}
+      <div class="sidebar-group-label">Overview</div>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if active=='dashboard' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+
+      <div class="sidebar-group-label">Records</div>
+      <a href="{{ url_for('children_list') }}" class="{{ 'active' if active=='children' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.6-4.6 5-7 8-7s6.4 2.4 8 7"/></svg>Child Data</a>
+      <a href="{{ url_for('families_list') }}" class="{{ 'active' if active=='families' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 21V10l9-6 9 6v11"/><path d="M9 21v-6h6v6"/></svg>Family Data</a>
+      {% if not is_read_only %}
+      <a href="{{ url_for('survey_upload') }}" class="{{ 'active' if active=='upload' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Data Upload</a>
+      {% endif %}
+
+      <div class="sidebar-group-label">Risk &amp; analytics</div>
+      <a href="{{ url_for('risk_prediction') }}" class="{{ 'active' if active=='predict' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>Risk Prediction</a>
+      <a href="{{ url_for('risk_results') }}" class="{{ 'active' if active=='results' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Risk Results</a>
+      <a href="{{ url_for('analytics') }}" class="{{ 'active' if active=='analytics' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 15l4-6 3 3 5-8"/></svg>Analytics</a>
+      <a href="{{ url_for('heatmap') }}" class="{{ 'active' if active=='heatmap' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-4.6-7-11a7 7 0 0 1 14 0c0 6.4-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>Map / Heatmap</a>
+
+      <div class="sidebar-group-label">Response</div>
+      <a href="{{ url_for('complaints_list') }}" class="{{ 'active' if active=='complaints' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a3 3 0 1 0-2.8-4H8.8A3 3 0 1 0 6 8a3 3 0 0 0 2.8-2h6.4A3 3 0 0 0 18 8ZM6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6"/></svg>Complaints</a>
+      <a href="{{ url_for('emergency_contacts') }}" class="{{ 'active' if active=='emergency' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 3a2 2 0 0 1-.5 2L8 10a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2-.5c1 .3 2 .5 3 .7a2 2 0 0 1 1.7 2Z"/></svg>Emergency Contacts</a>
+      <a href="{{ url_for('schemes_list') }}" class="{{ 'active' if active=='schemes' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2 4 5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V5l-8-3Z"/></svg>Schemes</a>
+      <a href="{{ url_for('acts_and_laws') }}" class="{{ 'active' if active=='acts' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21V7"/><path d="M3 5c2.5-1 6-1 9 2 3-3 6.5-3 9-2v13c-2.5-1-6-1-9 2-3-3-6.5-3-9-2Z"/></svg>Acts &amp; Laws</a>
+      <a href="{{ url_for('cases_list') }}" class="{{ 'active' if active=='cases' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12h6M9 16h6M9 8h6"/><rect x="4" y="4" width="16" height="16" rx="2"/></svg>Cases{% if cases_open %} <span class="nav-dot"></span>{% endif %}</a>
+      {% if session.get('role') in ('coordinator', 'ngo_admin') %}
+      <a href="{{ url_for('coordinator_messages') }}" class="{{ 'active' if active=='messages' and request.path.startswith('/coordinator/messages') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="m4 6 8 7 8-7"/></svg>{{ nodal_officer_label_short }} Follow-ups{% if unread_messages_pool %} <span class="nav-dot"></span>{% endif %}</a>
+      {% endif %}
+      <a href="{{ url_for('reports') }}" class="{{ 'active' if active=='reports' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/></svg>Reports</a>
+
+      <div class="sidebar-group-label">You</div>
+      <a href="{{ url_for('messages') }}" class="{{ 'active' if active=='messages' and request.path == url_for('messages') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="m4 6 8 7 8-7"/></svg>Messages{% if (unread_messages_personal if session.get('role') in ('coordinator','ngo_admin') else unread_messages) %} <span class="nav-dot"></span>{% endif %}</a>
+      <a href="{{ url_for('settings') }}" class="{{ 'active' if active=='settings' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="7.5" r="4.5"/></svg>Profile</a>
+      {% endif %}
+    </div>
+  </aside>
+  {% endif %}
+  <main id="main-content" tabindex="-1" class="{{ 'app-main' if logged_in else '' }}">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% if logged_in %}
+<section id="px-notif" class="px-notif" aria-label="Notifications" hidden>
+  <div class="px-notif-h"><h4>Notifications</h4><a class="btn-xs" style="text-decoration:none" href="{{ url_for('alerts') }}">All alerts</a></div>
+  <div class="px-notif-list" id="px-notif-list" aria-live="polite"><div class="px-notif-empty">Loading…</div></div>
+</section>
+{% endif %}
+
+<div id="palette" class="palette" role="dialog" aria-modal="true" aria-label="Command palette" hidden>
+  <div class="palette-backdrop" data-palette-close></div>
+  <div class="palette-box">
+    <div class="palette-input-row">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="palette-input" type="text" placeholder="Jump to a page, or search a child ID, village or district…" autocomplete="off" aria-label="Search">
+      <kbd>Esc</kbd>
+    </div>
+    <ul id="palette-results" class="palette-results" role="listbox"></ul>
+    <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span></div>
+  </div>
+</div>
+
+<div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="brand" style="margin-bottom:10px;">
+          {{ clri_mark() }}
+          {{ clri_wordmark() }}
+        </div>
+        <p style="color:var(--text-muted); font-size:14px; max-width:280px;">A child-protection data platform that identifies child labour risk before it happens, and gives anyone a way to raise a complaint the moment they spot it.</p>
+      </div>
+      <div>
+        <h4>Platform</h4>
+        <ul>
+          <li><a href="{{ url_for('index') }}">Home</a></li>
+          <li><a href="{{ url_for('impact') }}">Impact &amp; statistics</a></li>
+          <li><a href="{{ url_for('raise_complaint') }}">Raise a complaint</a></li>
+          <li><a href="{{ url_for('emergency_contacts') }}">Emergency contacts</a></li>
+          <li><a href="{{ url_for('acts_and_laws') }}">Acts &amp; laws</a></li>
+          <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Modules</h4>
+        <ul>
+          <li><a href="{{ url_for('children_list') }}">Children directory</a></li>
+          <li><a href="{{ url_for('heatmap') }}">Risk heatmap</a></li>
+          <li><a href="{{ url_for('alerts') }}">Alerts</a></li>
+          <li><a href="{{ url_for('reports') }}">Reports &amp; export</a></li>
+        </ul>
+      </div>
+      {% if session.get('role') == 'admin' %}
+      <div>
+        <h4>Admin</h4>
+        <ul>
+          <li><a href="{{ url_for('admin_users') }}">Manage users</a></li>
+          <li><a href="{{ url_for('admin_complaints') }}">Complaints management</a></li>
+          <li><a href="{{ url_for('admin_models') }}">Model management</a></li>
+          <li><a href="{{ url_for('admin_logs') }}">Activity logs</a></li>
+        </ul>
+      </div>
+      {% elif session.get('role') == 'ngo_admin' %}
+      <div>
+        <h4>Admin</h4>
+        <ul>
+          <li><a href="{{ url_for('admin_users') }}">Manage users</a></li>
+        </ul>
+      </div>
+      {% else %}
+      <div>
+        <h4>Get started</h4>
+        <ul>
+          <li><a href="{{ url_for('login', portal='user') }}">User login</a></li>
+          <li><a href="{{ url_for('login', portal='admin') }}">Admin login</a></li>
+          <li><a href="{{ url_for('request_access') }}">Request staff access</a></li>
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 CLRI — Child Labour Risk Identification. <span style="opacity:.5;">build 2026-09-05-a</span></span>
+      <span>Identify Risk. Protect Childhood. Build a Better Future.</span>
+    </div>
+  </div>
+</footer>
+
+<script>window.CLRI_CFG = { searchUrl: "{{ url_for('api_search') if logged_in else '' }}", loggedIn: {{ 'true' if logged_in else 'false' }}, swUrl: "{{ url_for('service_worker') }}" };</script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/i18n.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/premium.js') }}" defer></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

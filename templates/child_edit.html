@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ child.child_id }} — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap" style="padding-top:36px; padding-bottom:90px; max-width:720px;">
+  <a href="{{ url_for('child_detail', child_id=child.child_id) }}" style="font-size:13.5px; color:var(--text-muted); text-decoration:none; display:inline-flex; align-items:center; gap:6px; margin-bottom:20px;">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg> Back to {{ child.child_id }}
+  </a>
+
+  <div class="panel">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></span>Update information</h3>
+    <div class="sub">{{ child.child_id }} &middot; only fields you change are saved — the previous value is always kept in the change history</div>
+
+    <form method="post" style="margin-top:18px;">
+      {% set values = {"family": family, "survey": survey, "employment": employment, "child": child} %}
+      {% set seen_sections = [] %}
+      {% for section, model_key, fields in editable_fields %}
+      {% if section not in seen_sections %}
+        {% set _ = seen_sections.append(section) %}
+        <div class="profile-section">
+          <h4>{{ section }}</h4>
+          <div class="profile-fields" style="grid-template-columns:1fr 1fr;">
+          {% for sec2, mkey2, fields2 in editable_fields if sec2 == section %}
+            {% set inst = values.get(mkey2) %}
+            {% for field_name, label, ftype in fields2 %}
+            <div class="field" style="margin:0;">
+              <label for="{{ field_name }}">{{ label }}</label>
+              {% set current = inst.__getattribute__(field_name) if inst else none %}
+              {% if ftype == "bool" %}
+              <select id="{{ field_name }}" name="{{ field_name }}">
+                <option value="No" {{ 'selected' if not current }}>No</option>
+                <option value="Yes" {{ 'selected' if current }}>Yes</option>
+              </select>
+              {% else %}
+              <input type="text" id="{{ field_name }}" name="{{ field_name }}"
+                     value="{{ current if current is not none else '' }}">
+              {% endif %}
+            </div>
+            {% endfor %}
+          {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+      {% endfor %}
+
+      <div class="field">
+        <label for="reason">Reason for this update (optional, recorded with the change)</label>
+        <input type="text" id="reason" name="reason" placeholder="e.g. Family relocated, re-assessed during home visit">
+      </div>
+
+      <button type="submit" class="btn" style="width:100%; justify-content:center; margin-top:8px;">Save changes</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

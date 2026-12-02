@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Cases — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-toolbar">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h5l2 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/></svg></span>Cases</h1>
+      <p>Field follow-ups, visits, and emergencies tracked per child — from first flag to resolution</p>
+    </div>
+  </div>
+
+  <div class="tabs">
+    {% for s in ['Open', 'Follow-up', 'Closed', 'All'] %}
+    <a href="{{ url_for('cases_list', status=s, assigned=assigned_filter) }}" class="{{ 'active' if status_filter==s }}">
+      {{ s }} {% if s != 'All' %}<span class="count">{{ counts.get(s, 0) }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="tabs" style="margin-top:-8px;">
+    <a href="{{ url_for('cases_list', status=status_filter, assigned='all') }}" class="{{ 'active' if assigned_filter=='all' }}">All cases in scope</a>
+    <a href="{{ url_for('cases_list', status=status_filter, assigned='me') }}" class="{{ 'active' if assigned_filter=='me' }}">Assigned to me <span class="count">{{ my_cases_count }}</span></a>
+  </div>
+
+  {% if results %}
+  {% if not is_read_only %}
+  <form method="post" action="{{ url_for('cases_bulk_update') }}" id="bulk-form">
+    <input type="hidden" name="status_filter" value="{{ status_filter }}">
+    <input type="hidden" name="assigned_filter" value="{{ assigned_filter }}">
+    <div class="bulk-bar" id="bulk-bar" style="display:none; align-items:center; gap:10px; flex-wrap:wrap; background:var(--bg-alt); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:13px;">
+      <span id="bulk-count">0 selected</span>
+      <button type="submit" name="bulk_action" value="followup" class="btn btn-ghost" style="padding:6px 12px; font-size:12.5px;">Mark Follow-up</button>
+      <button type="submit" name="bulk_action" value="close" class="btn btn-ghost" style="padding:6px 12px; font-size:12.5px;">Close</button>
+      {% if can_bulk_reassign %}
+      <select name="bulk_assigned_to" style="font-size:12.5px; padding:6px 8px; border-radius:6px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text);">
+        <option value="">Unassign</option>
+        {% for o in officers %}<option value="{{ o.username }}">{{ o.full_name }} ({{ o.username }})</option>{% endfor %}
+      </select>
+      <button type="submit" name="bulk_action" value="reassign" class="btn btn-ghost" style="padding:6px 12px; font-size:12.5px;">Reassign</button>
+      {% endif %}
+    </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th style="width:32px;"><input type="checkbox" id="bulk-select-all"></th><th>Case</th><th>Child</th><th>Type</th><th>Priority</th><th>Location</th><th>Opened</th><th>Assigned to</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td><input type="checkbox" class="bulk-checkbox" name="case_ids" value="{{ r.case.case_id }}"></td>
+          <td><a class="row-link" href="{{ url_for('case_detail', case_id=r.case.case_id) }}">#{{ r.case.case_id }}</a></td>
+          <td><a class="row-link" href="{{ url_for('child_detail', child_id=r.child.child_id) }}">{{ r.child.child_id }}</a></td>
+          <td>{{ r.case.case_type }}</td>
+          <td>
+            {% if r.case.priority == 'Critical' %}
+            <span class="risk-chip" style="background:var(--brick-tint); color:var(--brick-strong);">Critical</span>
+            {% elif r.case.priority == 'High' %}
+            <span class="risk-chip" style="background:#E3A63D22; color:#E3A63D;">High</span>
+            {% else %}
+            <span class="risk-chip" style="background:var(--border); color:var(--text-muted);">Normal</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--text-muted); font-size:13px;">{{ r.family.village }}, {{ r.family.district }}</td>
+          <td style="font-size:12.5px; color:var(--text-muted);">{{ r.case.opened_at.strftime('%d %b %Y') }}</td>
+          <td style="font-size:13px;">{{ r.case.assigned_to or '—' }}</td>
+          <td><span class="status-pill {{ r.case.status|lower|replace('-', '') }}">{{ r.case.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  </form>
+  <script>
+    (function() {
+      var selectAll = document.getElementById('bulk-select-all');
+      var boxes = document.querySelectorAll('.bulk-checkbox');
+      var bar = document.getElementById('bulk-bar');
+      var count = document.getElementById('bulk-count');
+      function refresh() {
+        var n = document.querySelectorAll('.bulk-checkbox:checked').length;
+        count.textContent = n + ' selected';
+        bar.style.display = n > 0 ? 'flex' : 'none';
+      }
+      if (selectAll) {
+        selectAll.addEventListener('change', function() {
+          boxes.forEach(function(b) { b.checked = selectAll.checked; });
+          refresh();
+        });
+      }
+      boxes.forEach(function(b) { b.addEventListener('change', refresh); });
+    })();
+  </script>
+  {% else %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Case</th><th>Child</th><th>Type</th><th>Priority</th><th>Location</th><th>Opened</th><th>Assigned to</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td><a class="row-link" href="{{ url_for('case_detail', case_id=r.case.case_id) }}">#{{ r.case.case_id }}</a></td>
+          <td><a class="row-link" href="{{ url_for('child_detail', child_id=r.child.child_id) }}">{{ r.child.child_id }}</a></td>
+          <td>{{ r.case.case_type }}</td>
+          <td>
+            {% if r.case.priority == 'Critical' %}
+            <span class="risk-chip" style="background:var(--brick-tint); color:var(--brick-strong);">Critical</span>
+            {% elif r.case.priority == 'High' %}
+            <span class="risk-chip" style="background:#E3A63D22; color:#E3A63D;">High</span>
+            {% else %}
+            <span class="risk-chip" style="background:var(--border); color:var(--text-muted);">Normal</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--text-muted); font-size:13px;">{{ r.family.village }}, {{ r.family.district }}</td>
+          <td style="font-size:12.5px; color:var(--text-muted);">{{ r.case.opened_at.strftime('%d %b %Y') }}</td>
+          <td style="font-size:13px;">{{ r.case.assigned_to or '—' }}</td>
+          <td><span class="status-pill {{ r.case.status|lower|replace('-', '') }}">{{ r.case.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg>
+    <p>No cases in this view. Open one from a child's profile.</p>
+  </div>
+  {% endif %}
+  <div style="height:60px;"></div>
+</div>
+{% endblock %}

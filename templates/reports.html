@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Reports — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-toolbar">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>Reports &amp; export</h1>
+      <p>{{ total_children }} children scored &middot; best model {{ best_model }} ({{ best_accuracy }}% accuracy)</p>
+    </div>
+  </div>
+
+  <div class="export-grid">
+    <a href="{{ url_for('export_csv') }}" class="export-card">
+      <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/></svg></div>
+      <h4>Export CSV</h4>
+      <p>Raw child-level data, all current filters applied</p>
+    </a>
+    <a href="{{ url_for('export_xlsx') }}" class="export-card">
+      <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 3v18M16 3v18M3 9h18M3 15h18"/></svg></div>
+      <h4>Export Excel</h4>
+      <p>Same data, formatted as a spreadsheet</p>
+    </a>
+    <a href="{{ url_for('export_pdf') }}" class="export-card">
+      <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/><path d="M9 15h6M9 11h6"/></svg></div>
+      <h4>Generate PDF</h4>
+      <p>Summary report: KPIs, district ranking, recommendations</p>
+    </a>
+  </div>
+
+  <div class="dash-grid">
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span>Risk band distribution</h3>
+      <div class="sub">All {{ total_children }} children</div>
+      <div class="chart-holder tall"><canvas id="riskDonut"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>District risk ranking</h3>
+      <div class="sub">Top 10 by average risk score</div>
+      <table class="rank-table">
+        <thead><tr><th>District</th><th>Children</th><th style="width:45%;">Avg. risk</th></tr></thead>
+        <tbody>
+          {% for row in district_ranking %}
+          <tr>
+            <td>{{ row.district }}</td>
+            <td>{{ row.count }}</td>
+            <td>
+              <div class="bar-cell">
+                <div class="bar-track"><div class="bar-fill" style="width:{{ row.avg_risk }}%; background:{{ row.color }};"></div></div>
+                <span style="font-family:var(--font-mono); font-size:12px; width:36px;">{{ row.avg_risk }}</span>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="dash-grid" style="margin-top:24px;">
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>Children registered over time</h3>
+      <div class="sub">New records added to the system, by month</div>
+      <div class="chart-holder"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></span>Age distribution</h3>
+      <div class="sub">Where the children in scope fall in the 5–17 range</div>
+      <div class="chart-holder"><canvas id="ageChart"></canvas></div>
+    </div>
+  </div>
+
+  {% if org_overview %}
+  <div class="panel" style="margin-top:24px;">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><line x1="9" y1="9" x2="9" y2="9.01"/><line x1="9" y1="13" x2="9" y2="13.01"/><line x1="9" y1="17" x2="9" y2="17.01"/></svg></span>Organizations overview</h3>
+    <div class="sub">Staffing across every NGO on the platform</div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Organization</th><th>Members</th><th>Active</th><th>Field workers</th><th>Coordinators</th><th>NGO Administrators</th><th>Districts covered</th></tr></thead>
+        <tbody>
+          {% for org in org_overview %}
+          <tr>
+            <td>{{ org.name }}</td>
+            <td>{{ org.total }}</td>
+            <td>{{ org.active }}</td>
+            <td>{{ org.field_workers }}</td>
+            <td>{{ org.coordinators }}</td>
+            <td>{{ org.ngo_admins }}</td>
+            <td style="color:var(--text-muted); font-size:12.5px;">{{ org.districts|join(', ') if org.districts else '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+  <div class="panel" style="margin-top:24px;">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg></span>Case activity{% if scope_district %} — {{ scope_district }}{% endif %}</h3>
+    <div class="sub">Cases opened by field workers, by district — the operational picture behind the risk scores</div>
+    {% if case_performance %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>District</th><th>Opened</th><th>Currently open</th><th>Closed</th><th>Critical / emergency</th><th>Avg. days to close</th></tr></thead>
+        <tbody>
+          {% for r in case_performance %}
+          <tr>
+            <td>{{ r.district }}</td>
+            <td>{{ r.opened }}</td>
+            <td>{{ r.open_now }}</td>
+            <td>{{ r.closed }}</td>
+            <td>{% if r.critical %}<span class="risk-chip" style="background:var(--brick-tint); color:var(--brick-strong);">{{ r.critical }}</span>{% else %}0{% endif %}</td>
+            <td>{{ r.avg_resolution_days if r.avg_resolution_days is not none else '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted); font-size:13.5px;">No cases opened yet — they'll show up here once field workers start logging follow-ups.</p>
+    {% endif %}
+  </div>
+
+  {% if officer_performance %}
+  <div class="panel" style="margin-top:24px;">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg></span>Officer performance{% if organization_name and session.get('role') == 'coordinator' %} — {{ organization_name }}{% endif %}</h3>
+    <div class="sub">Cases opened per field officer, within your current scope</div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Officer</th><th>Cases opened</th><th>Currently open</th><th>Closed</th><th>Critical / emergency</th></tr></thead>
+        <tbody>
+          {% for r in officer_performance %}
+          <tr>
+            <td>{{ r.officer }}</td>
+            <td>{{ r.opened }}</td>
+            <td>{{ r.open_now }}</td>
+            <td>{{ r.closed }}</td>
+            <td>{% if r.critical %}<span class="risk-chip" style="background:var(--brick-tint); color:var(--brick-strong);">{{ r.critical }}</span>{% else %}0{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <div style="height:40px;"></div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+(function () {
+  function v(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  Chart.defaults.color = v('--text-muted');
+  Chart.defaults.font.family = "IBM Plex Sans";
+  var riskCounts = {{ risk_counts_json|safe }};
+  new Chart(document.getElementById('riskDonut'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(riskCounts),
+      datasets: [{ data: Object.values(riskCounts), backgroundColor: [v('--green'), v('--gold'), v('--brick'), v('--brick-strong')], borderWidth: 0 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12 } } } }
+  });
+
+  var gridColor = v('--border');
+
+  var trendData = {{ trend_chart_json|safe }};
+  new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: trendData.labels,
+      datasets: [{
+        label: 'Children added', data: trendData.values,
+        borderColor: v('--gold-strong'), backgroundColor: v('--gold-tint') || v('--gold'),
+        fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: v('--gold-strong')
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, grid: { color: gridColor } }, x: { grid: { display: false } } }
+    }
+  });
+
+  var ageData = {{ age_chart_json|safe }};
+  new Chart(document.getElementById('ageChart'), {
+    type: 'bar',
+    data: {
+      labels: ageData.labels,
+      datasets: [{ label: 'Children', data: ageData.values, backgroundColor: v('--navy'), borderRadius: 4, maxBarThickness: 60 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, grid: { color: gridColor } }, x: { grid: { display: false } } }
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Impact & statistics — CLRI System{% endblock %}
+{% block content %}
+
+<header class="page-header">
+  <div class="wrap">
+    <span class="eyebrow">Research brief</span>
+    <h1>What child labour costs a child — in numbers</h1>
+    <p class="lede">A grounded look at the scale of child labour globally and in India, why it persists, and what it does to a child's education, health, and future earning potential. Every figure below is sourced.</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="report-nav">
+    <a href="#global">Global scale</a>
+    <a href="#india">India</a>
+    <a href="#causes">Root causes</a>
+    <a href="#effects">Long-term effects</a>
+    <a href="#sources">Sources</a>
+  </nav>
+
+  <section class="report-section" id="global">
+    <span class="kicker">01 — GLOBAL SCALE</span>
+    <h2>138 million children, and falling — slowly</h2>
+    <p class="intro">The 2024 ILO–UNICEF Global Estimates report is the most recent authoritative count. It shows real progress since 2000, but progress that has slowed well short of the goal to eliminate child labour by 2025.</p>
+
+    <div class="stat-cards-sm">
+      <div class="stat-card-sm"><div class="num brick">138M</div><div class="label">children aged 5–17 in child labour worldwide, 2024</div></div>
+      <div class="stat-card-sm"><div class="num brick">54M</div><div class="label">in hazardous work likely to harm health or safety</div></div>
+      <div class="stat-card-sm"><div class="num gold">~8%</div><div class="label">of all children globally are in child labour</div></div>
+      <div class="stat-card-sm"><div class="num green">100M+</div><div class="label">fewer children in child labour than in 2000</div></div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-two">
+        <div>
+          <h4>Global child labour, 2000–2024</h4>
+          <div class="sub">Number of children aged 5–17 in child labour, in millions</div>
+          <div class="chart-holder"><canvas id="declineChart"></canvas></div>
+        </div>
+        <div>
+          <h4>Where children work</h4>
+          <div class="sub">Share of child labour by sector, 2024</div>
+          <div class="chart-holder"><canvas id="sectorChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <p style="color:var(--text-muted); font-size:15px; max-width:720px;">The decline has not been even. Sub-Saharan Africa alone accounts for 87 million children in child labour — nearly two-thirds of the global total — and is the only region where the raw number has stayed flat even as its share of prevalence has fallen, because the child population there keeps growing faster than programs can reach it. Agriculture, mostly unpaid work on family farms, absorbs the largest share of child labour worldwide, followed by domestic and street-vending services, then industry.</p>
+  </section>
+
+  <section class="report-section" id="india">
+    <span class="kicker">02 — INDIA</span>
+    <h2>10.1 million working children — and 42.7 million more out of school</h2>
+    <p class="intro">India's most recent full census (2011) remains the baseline most researchers cite, supplemented by newer survey-based estimates that use broader definitions of child labour.</p>
+
+    <div class="stat-cards-sm">
+      <div class="stat-card-sm"><div class="num brick">10.1M</div><div class="label">working children aged 5–14, Census 2011 (3.9% of that age group)</div></div>
+      <div class="stat-card-sm"><div class="num brick">42.7M</div><div class="label">Indian children entirely out of school</div></div>
+      <div class="stat-card-sm"><div class="num green">−2.6M</div><div class="label">decline in child labour between the 2001 and 2011 census</div></div>
+      <div class="stat-card-sm"><div class="num gold">13.2M</div><div class="label">estimated in child labour under a broader 2011/12 survey-based definition</div></div>
+    </div>
+
+    <div class="chart-card">
+      <h4>Working children in India by gender</h4>
+      <div class="sub">Census 2011, ages 5–14, in millions</div>
+      <div class="chart-holder" style="height:180px; max-width:420px;"><canvas id="genderChart"></canvas></div>
+    </div>
+
+    <p style="color:var(--text-muted); font-size:15px; max-width:720px;">The gender pattern reverses once you look past paid work: among 10–14 year-olds who are neither working nor in school, girls outnumber boys — 4.6 million versus 3.9 million — because unpaid domestic work and caregiving at home don't register as "labour" in most surveys, even though they keep girls out of the classroom just as effectively.</p>
+  </section>
+
+  <section class="report-section" id="causes">
+    <span class="kicker">03 — ROOT CAUSES</span>
+    <h2>Why families send children to work</h2>
+    <p class="intro">Child labour is rarely a single decision — it's the endpoint of several compounding pressures, all of which the CLRI risk model treats as input features.</p>
+
+    <ol class="numbered-list">
+      <li><div><strong>Household poverty</strong><span>Families below a survival income threshold often depend directly on a child's earnings or unpaid labour just to meet basic needs.</span></div></li>
+      <li><div><strong>Distance and cost of schooling</strong><span>Where the nearest school is far, unaffordable, or of poor quality, the opportunity cost of attending falls below the value of a child's labour at home.</span></div></li>
+      <li><div><strong>Low parental education</strong><span>Parents with little schooling themselves are statistically less likely to keep children enrolled, especially past primary level.</span></div></li>
+      <li><div><strong>Informal and hazardous industries</strong><span>Agriculture, brick kilns, textiles, and domestic work absorb child labour precisely because it's unregulated and cheap.</span></div></li>
+      <li><div><strong>Migration and displacement</strong><span>Migrant and seasonal-labour families are harder to track in school enrollment systems and more likely to pull children into work during relocation.</span></div></li>
+      <li><div><strong>Social and cultural norms</strong><span>In some communities, child work is viewed as a normal apprenticeship or family duty rather than a risk to be prevented.</span></div></li>
+    </ol>
+  </section>
+
+  <section class="report-section" id="effects">
+    <span class="kicker">04 — LONG-TERM EFFECTS</span>
+    <h2>What it costs a child</h2>
+    <p class="intro">The damage compounds over a lifetime — not just the years a child is working.</p>
+
+    <ol class="numbered-list">
+      <li><div><strong>Lost education, lost earning power</strong><span>Children pulled into work fall behind or drop out entirely, entering adulthood without the skills needed for stable, better-paid work — often repeating the same poverty cycle with their own children.</span></div></li>
+      <li><div><strong>Physical harm</strong><span>Long hours and hazardous conditions — chemicals, unsafe tools, extreme heat — cause injuries and chronic health problems that surface well into adulthood.</span></div></li>
+      <li><div><strong>Psychological impact</strong><span>Denial of childhood, isolation from peers, and in the worst cases exploitation or abuse leave lasting emotional harm that goes largely untreated.</span></div></li>
+      <li><div><strong>Gendered harm</strong><span>Girls pulled into unpaid domestic work are undercounted in labour statistics but lose just as much schooling — and face additional risks of early marriage and exploitation.</span></div></li>
+      <li><div><strong>National economic cost</strong><span>A generation with less education and worse health translates directly into lower national productivity and higher public health spending decades later.</span></div></li>
+    </ol>
+
+    <div class="pullquote">
+      The consistent finding across ILO, UNICEF, and independent research: child labour isn't solved by removing a child from a workplace. It's solved by removing the reasons a family needed that income in the first place — which is exactly the set of signals a risk model has to learn from.
+      <cite>— Synthesis of ILO–UNICEF 2024 Global Estimates and related research</cite>
+    </div>
+  </section>
+
+  <section class="report-section" id="sources" style="margin-bottom:40px;">
+    <span class="kicker">05 — SOURCES</span>
+    <h2>Where these numbers come from</h2>
+    <ul class="source-list">
+      <li><a href="https://www.ilo.org/resource/news/despite-progress-child-labour-still-affects-138-million-children-globally" target="_blank" rel="noopener">ILO — Despite progress, child labour still affects 138 million children globally (2025)</a><span class="tag">ILO / UNICEF</span></li>
+      <li><a href="https://www.unicef.org/press-releases/despite-progress-child-labour-still-affects-138-million-children-globally-ilo-unicef" target="_blank" rel="noopener">UNICEF — 2024 Global Estimates press release</a><span class="tag">UNICEF</span></li>
+      <li><a href="https://data.unicef.org/resources/child-labour-global-estimates-2024/" target="_blank" rel="noopener">UNICEF Data — Child Labour Global Estimates 2024</a><span class="tag">UNICEF DATA</span></li>
+      <li><a href="https://www.ilo.org/publications/fact-sheet-child-labour-india" target="_blank" rel="noopener">ILO — Fact sheet: Child labour in India</a><span class="tag">ILO</span></li>
+      <li><a href="https://www.unicef.org/innocenti/media/9356/file/UNICEF-Innocenti-Child-labour-schooling-India-Report-2024.pdf" target="_blank" rel="noopener">UNICEF Innocenti — Child Labour and Schooling in India (2024)</a><span class="tag">UNICEF INNOCENTI</span></li>
+      <li><a href="https://endchildlabour2021.org/5-facts-about-child-labour-in-india/" target="_blank" rel="noopener">International Year for the Elimination of Child Labour — 5 facts about child labour in India</a><span class="tag">IYECL</span></li>
+    </ul>
+  </section>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+(function () {
+  function getVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+  var textMuted = getVar('--text-muted');
+  var gridColor = getVar('--border');
+  Chart.defaults.color = textMuted;
+  Chart.defaults.font.family = "IBM Plex Sans";
+  Chart.defaults.font.size = 12;
+
+  new Chart(document.getElementById('declineChart'), {
+    type: 'line',
+    data: {
+      labels: ['2000', '2016', '2020', '2024'],
+      datasets: [{
+        label: 'Children in child labour (millions)',
+        data: [250, 152, 160, 138],
+        borderColor: getVar('--gold-strong'),
+        backgroundColor: getVar('--gold-tint'),
+        borderWidth: 2.5,
+        tension: 0.3,
+        fill: true,
+        pointRadius: 4,
+        pointBackgroundColor: getVar('--gold-strong')
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: false, grid: { color: gridColor }, ticks: { callback: v => v + 'M' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('sectorChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Agriculture', 'Services', 'Industry'],
+      datasets: [{
+        data: [61, 27, 13],
+        backgroundColor: [getVar('--gold'), getVar('--brick'), getVar('--green')],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '62%',
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 14 } } }
+    }
+  });
+
+  new Chart(document.getElementById('genderChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Boys', 'Girls'],
+      datasets: [{
+        data: [5.6, 4.5],
+        backgroundColor: [getVar('--gold'), getVar('--brick')],
+        borderRadius: 6,
+        maxBarThickness: 60
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { callback: v => v + 'M' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}

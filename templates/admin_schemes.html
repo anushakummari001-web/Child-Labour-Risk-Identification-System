@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Manage Schemes — Admin{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-toolbar">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8Z"/><path d="M16.5 8a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8Z"/></svg></span>Manage Schemes</h1>
+      <p>These are matched automatically against each child's age, household income, and profile.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:24px;">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8Z"/><path d="M16.5 8a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8Z"/></svg></span>Add a scheme</h3>
+    <form method="post" class="profile-fields" style="grid-template-columns:1fr 1fr;">
+      <div class="field" style="margin:0; grid-column:1/-1;"><label>Name</label><input type="text" name="name" required></div>
+      <div class="field" style="margin:0; grid-column:1/-1;"><label>Description</label><input type="text" name="description" required></div>
+      <div class="field" style="margin:0;"><label>Category</label><select name="category">{% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></div>
+      <div class="field" style="margin:0;"><label>State</label><input type="text" name="state" value="All India"></div>
+      <div class="field" style="margin:0;"><label>Min age</label><input type="number" name="min_age" value="0" min="0" max="18"></div>
+      <div class="field" style="margin:0;"><label>Max age</label><input type="number" name="max_age" value="18" min="0" max="18"></div>
+      <div class="field" style="margin:0;"><label>Max household income (₹/mo, optional)</label><input type="number" name="max_monthly_income" placeholder="No ceiling"></div>
+      <div class="field" style="margin:0;"><label>Target group (optional)</label><input type="text" name="target_group" placeholder="e.g. Girls, Dropout children"></div>
+      <div class="field" style="margin:0; grid-column:1/-1;"><label>Official link (optional)</label><input type="url" name="official_link" placeholder="https://..."></div>
+      <button type="submit" class="btn btn-primary" style="height:42px; grid-column:1/-1;">Add scheme</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Category</th><th>Ages</th><th>Income cap</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for s in schemes %}
+        <tr>
+          <td>{{ s.name }}</td>
+          <td>{{ s.category }}</td>
+          <td>{{ s.min_age }}–{{ s.max_age }}</td>
+          <td>{{ '₹{:,.0f}'.format(s.max_monthly_income) if s.max_monthly_income else '—' }}</td>
+          <td>
+            <form method="post" style="display:inline;">
+              <input type="hidden" name="action" value="toggle">
+              <input type="hidden" name="scheme_id" value="{{ s.scheme_id }}">
+              <button type="submit" class="status-pill {{ 'resolved' if s.is_active else 'dismissed' }}" style="border:none; cursor:pointer;">{{ 'Active' if s.is_active else 'Inactive' }}</button>
+            </form>
+          </td>
+          <td>
+            <form method="post" onsubmit="return confirm('Remove this scheme?');" style="display:inline;">
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="scheme_id" value="{{ s.scheme_id }}">
+              <button type="submit" class="btn-ghost-nav" style="padding:4px 12px; font-size:12.5px;">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div style="height:60px;"></div>
+</div>
+{% endblock %}

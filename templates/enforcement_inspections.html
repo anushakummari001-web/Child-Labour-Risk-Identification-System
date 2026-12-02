@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Inspections &amp; Rescue Log — {{ district }} — CLRI{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-toolbar">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>Inspections &amp; Rescue Log</h1>
+      <p>Site visits you order and conduct in {{ district }} — proactive or triggered by a complaint.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:24px;">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>Schedule an inspection</h3>
+    <form method="post" class="profile-fields" style="grid-template-columns:1fr 1fr 1fr; align-items:end;">
+      <div class="field" style="margin:0;"><label>Site name / location</label><input type="text" name="site_name" required placeholder="e.g. Shivam Brick Works, off NH-44"></div>
+      <div class="field" style="margin:0;">
+        <label>Site type</label>
+        <select name="site_type">{% for t in site_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}</select>
+      </div>
+      <div class="field" style="margin:0;"><label>Scheduled date</label><input type="date" name="scheduled_date" required></div>
+      <div class="field" style="margin:0; grid-column:1/-1;">
+        <label>Triggered by complaint (optional)</label>
+        <select name="linked_complaint_id">
+          <option value="">Not linked to a complaint</option>
+          {% for c in open_complaints %}
+          <option value="{{ c.complaint_id }}">{{ c.complaint_code }} — {{ c.complaint_type }}{% if c.child_name %} ({{ c.child_name }}){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="height:42px; grid-column:1/-1;">Schedule inspection</button>
+    </form>
+  </div>
+
+  {% if inspections %}
+  <div style="display:grid; gap:14px;">
+    {% for i in inspections %}
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+        <div>
+          <h3 style="margin:0 0 4px;">{{ i.site_name }}</h3>
+          <p style="font-size:12.5px; color:var(--text-muted); margin:0;">
+            {{ i.site_type }} · Scheduled {{ i.scheduled_date.strftime('%d %b %Y') }}
+            {% if i.linked_complaint_id %} · Linked to complaint #{{ i.linked_complaint_id }}{% endif %}
+            {% if i.conducted_date %} · Conducted {{ i.conducted_date.strftime('%d %b %Y') }}{% endif %}
+          </p>
+        </div>
+        <span class="status-pill {{ i.status|lower }}">{{ i.status }}</span>
+      </div>
+      <form method="post" style="display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:10px; align-items:end;">
+        <input type="hidden" name="action" value="update">
+        <input type="hidden" name="inspection_id" value="{{ i.inspection_id }}">
+        <div class="field" style="margin:0;">
+          <label>Status</label>
+          <select name="status">{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if i.status==s }}>{{ s }}</option>{% endfor %}</select>
+        </div>
+        <div class="field" style="margin:0;"><label>Children found</label><input type="number" name="children_found" value="{{ i.children_found }}" min="0"></div>
+        <div class="field" style="margin:0;"><label>Children rescued</label><input type="number" name="children_rescued" value="{{ i.children_rescued }}" min="0"></div>
+        <button type="submit" class="btn btn-primary" style="height:42px;">Save</button>
+        <div class="field" style="grid-column:1/-1; margin:0;">
+          <label>Findings</label>
+          <input type="text" name="findings" value="{{ i.findings or '' }}" placeholder="What did you find? Any follow-up needed?">
+        </div>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    <p>No inspections logged yet for {{ district }}.</p>
+  </div>
+  {% endif %}
+  <div style="height:60px;"></div>
+</div>
+{% endblock %}

@@ -1,0 +1,216 @@
+{
+  "global_importance": [
+    {
+      "feature": "poverty_index",
+      "mean_abs_shap": 0.0812
+    },
+    {
+      "feature": "education_score",
+      "mean_abs_shap": 0.069
+    },
+    {
+      "feature": "working_hours_per_day",
+      "mean_abs_shap": 0.0436
+    },
+    {
+      "feature": "government_scheme_Yes",
+      "mean_abs_shap": 0.0361
+    },
+    {
+      "feature": "migration_status_Non-Migrant",
+      "mean_abs_shap": 0.0344
+    },
+    {
+      "feature": "school_attendance_pct",
+      "mean_abs_shap": 0.0282
+    },
+    {
+      "feature": "attendance_gap",
+      "mean_abs_shap": 0.0273
+    },
+    {
+      "feature": "migration_status_Migrant",
+      "mean_abs_shap": 0.0213
+    },
+    {
+      "feature": "government_scheme_No",
+      "mean_abs_shap": 0.0185
+    },
+    {
+      "feature": "previous_employment_No",
+      "mean_abs_shap": 0.0099
+    },
+    {
+      "feature": "industry_Agriculture",
+      "mean_abs_shap": 0.0079
+    },
+    {
+      "feature": "gender_Male",
+      "mean_abs_shap": 0.0077
+    },
+    {
+      "feature": "previous_employment_Yes",
+      "mean_abs_shap": 0.0075
+    },
+    {
+      "feature": "nutrition_score",
+      "mean_abs_shap": 0.0068
+    },
+    {
+      "feature": "house_type_Semi-Pucca",
+      "mean_abs_shap": 0.0059
+    }
+  ],
+  "local_examples": [
+    {
+      "child_id": "CL106004",
+      "top_factors": [
+        {
+          "feature": "poverty_index",
+          "shap_value": -0.0724
+        },
+        {
+          "feature": "government_scheme_Yes",
+          "shap_value": -0.0465
+        },
+        {
+          "feature": "education_score",
+          "shap_value": -0.0293
+        },
+        {
+          "feature": "government_scheme_No",
+          "shap_value": -0.0188
+        },
+        {
+          "feature": "distance_to_school_km",
+          "shap_value": -0.0119
+        }
+      ]
+    },
+    {
+      "child_id": "CL106968",
+      "top_factors": [
+        {
+          "feature": "government_scheme_Yes",
+          "shap_value": -0.1167
+        },
+        {
+          "feature": "government_scheme_No",
+          "shap_value": -0.0572
+        },
+        {
+          "feature": "school_attendance_pct",
+          "shap_value": 0.0409
+        },
+        {
+          "feature": "poverty_index",
+          "shap_value": 0.033
+        },
+        {
+          "feature": "working_hours_per_day",
+          "shap_value": 0.0326
+        }
+      ]
+    },
+    {
+      "child_id": "CL104325",
+      "top_factors": [
+        {
+          "feature": "working_hours_per_day",
+          "shap_value": -0.0763
+        },
+        {
+          "feature": "poverty_index",
+          "shap_value": -0.0543
+        },
+        {
+          "feature": "education_score",
+          "shap_value": -0.0382
+        },
+        {
+          "feature": "school_attendance_pct",
+          "shap_value": -0.0163
+        },
+        {
+          "feature": "district_Karimnagar",
+          "shap_value": -0.0086
+        }
+      ]
+    },
+    {
+      "child_id": "CL107498",
+      "top_factors": [
+        {
+          "feature": "education_score",
+          "shap_value": -0.064
+        },
+        {
+          "feature": "attendance_gap",
+          "shap_value": -0.0496
+        },
+        {
+          "feature": "school_attendance_pct",
+          "shap_value": -0.0477
+        },
+        {
+          "feature": "working_hours_per_day",
+          "shap_value": -0.0433
+        },
+        {
+          "feature": "poverty_index",
+          "shap_value": 0.0221
+        }
+      ]
+    },
+    {
+      "child_id": "CL102398",
+      "top_factors": [
+        {
+          "feature": "poverty_index",
+          "shap_value": 0.2958
+        },
+        {
+          "feature": "migration_status_Non-Migrant",
+          "shap_value": 0.2077
+        },
+        {
+          "feature": "migration_status_Migrant",
+          "shap_value": 0.1561
+        },
+        {
+          "feature": "government_scheme_Yes",
+          "shap_value": -0.1069
+        },
+        {
+          "feature": "government_scheme_No",
+          "shap_value": -0.0715
+        }
+      ]
+    },
+    {
+      "child_id": "CL108470",
+      "top_factors": [
+        {
+          "feature": "education_score",
+          "shap_value": 0.1232
+        },
+        {
+          "feature": "government_scheme_Yes",
+          "shap_value": -0.1135
+        },
+        {
+          "feature": "government_scheme_No",
+          "shap_value": -0.0598
+        },
+        {
+          "feature": "poverty_index",
+          "shap_value": -0.0484
+        },
+        {
+          "feature": "working_hours_per_day",
+          "shap_value": 0.0455
+        }
+      ]
+    }
+  ]
+}

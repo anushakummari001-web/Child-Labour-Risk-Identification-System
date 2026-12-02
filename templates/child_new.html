@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Add new child — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap" style="padding-top:36px; padding-bottom:90px; max-width:760px;">
+  <a href="{{ url_for('children_list') }}" style="font-size:13.5px; color:var(--text-muted); text-decoration:none; display:inline-flex; align-items:center; gap:6px; margin-bottom:20px;">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg> Back to children
+  </a>
+
+  <div class="panel">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></span>Add a new child</h3>
+    <div class="sub">For a child who isn't in any dataset yet. This creates one child record and scores it with the live model, same as an upload row — you can keep adding details from their profile afterwards.</div>
+
+    <form method="post" style="margin-top:18px;">
+
+      <div class="profile-section">
+        <h4>Location</h4>
+        <div class="profile-fields" style="grid-template-columns:1fr 1fr;">
+          <div class="field" style="margin:0;">
+            <label for="district">District</label>
+            {% if forced_district %}
+            <input type="text" value="{{ forced_district }}" disabled>
+            <input type="hidden" name="district" value="{{ forced_district }}">
+            {% elif choice_districts is not none %}
+              {% if choice_districts %}
+              <select id="district" name="district" required>
+                {% for d in choice_districts %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+              </select>
+              {% else %}
+              <p style="font-size:13px; color:var(--text-muted); margin:0;">No districts are assigned to your organization yet — ask an admin to assign one.</p>
+              {% endif %}
+            {% else %}
+            <input type="text" id="district" name="district" list="district-list" placeholder="Type existing or new district" required>
+            <datalist id="district-list">
+              {% for d in all_districts %}<option value="{{ d }}">{% endfor %}
+            </datalist>
+            {% endif %}
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="village">Village</label>
+            <input type="text" id="village" name="village" placeholder="Village / locality" required>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h4>Child</h4>
+        <div class="profile-fields" style="grid-template-columns:1fr 1fr;">
+          <div class="field" style="margin:0;">
+            <label for="child_id">Child ID (optional)</label>
+            <input type="text" id="child_id" name="child_id" placeholder="Leave blank to auto-generate">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="age">Age</label>
+            <input type="number" id="age" name="age" min="0" max="18" required>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="gender">Gender</label>
+            <select id="gender" name="gender">
+              <option>Male</option><option>Female</option><option>Other</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="health_status">Health status</label>
+            <select id="health_status" name="health_status">
+              <option>Good</option><option selected>Fair</option><option>Poor</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="nutrition_score">Nutrition score (0-100, optional)</label>
+            <input type="number" step="any" id="nutrition_score" name="nutrition_score" min="0" max="100">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="disability">Disability</label>
+            <select id="disability" name="disability">
+              <option selected>No</option><option>Yes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h4>Family &amp; living situation</h4>
+        <div class="profile-fields" style="grid-template-columns:1fr 1fr;">
+          <div class="field" style="margin:0;">
+            <label for="monthly_income">Monthly income (₹)</label>
+            <input type="number" step="any" id="monthly_income" name="monthly_income" min="0">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="family_size">Family size</label>
+            <input type="number" id="family_size" name="family_size" min="1" value="4">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="mother_education">Mother's education</label>
+            <select id="mother_education" name="mother_education">
+              <option>Illiterate</option><option>Primary</option><option selected>Secondary</option>
+              <option>Higher Secondary</option><option>Graduate</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="father_education">Father's education</label>
+            <select id="father_education" name="father_education">
+              <option>Illiterate</option><option>Primary</option><option selected>Secondary</option>
+              <option>Higher Secondary</option><option>Graduate</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="parents_occupation">Parents' occupation</label>
+            <input type="text" id="parents_occupation" name="parents_occupation" placeholder="e.g. Daily Wage Worker">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="migration_status">Migration status</label>
+            <select id="migration_status" name="migration_status">
+              <option selected>Non-Migrant</option><option>Migrant</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="house_type">House type</label>
+            <input type="text" id="house_type" name="house_type" placeholder="e.g. Semi-Pucca">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="water_source">Water source</label>
+            <input type="text" id="water_source" name="water_source" placeholder="e.g. Hand Pump">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="government_scheme">Government scheme</label>
+            <select id="government_scheme" name="government_scheme">
+              <option selected>No</option><option>Yes</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="ngo_support">NGO support</label>
+            <select id="ngo_support" name="ngo_support">
+              <option selected>No</option><option>Yes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h4>Education</h4>
+        <div class="profile-fields" style="grid-template-columns:1fr 1fr;">
+          <div class="field" style="margin:0;">
+            <label for="school_attendance_pct">School attendance %</label>
+            <input type="number" step="any" id="school_attendance_pct" name="school_attendance_pct" min="0" max="100">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="distance_to_school_km">Distance to school (km)</label>
+            <input type="number" step="any" id="distance_to_school_km" name="distance_to_school_km" min="0">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="dropout">Dropout</label>
+            <select id="dropout" name="dropout">
+              <option selected>No</option><option>Yes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h4>Employment</h4>
+        <div class="profile-fields" style="grid-template-columns:1fr 1fr;">
+          <div class="field" style="margin:0;">
+            <label for="industry">Industry</label>
+            <input type="text" id="industry" name="industry" placeholder="None if not working">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="type_of_work">Type of work</label>
+            <input type="text" id="type_of_work" name="type_of_work" placeholder="Not Working if none">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="working_hours_per_day">Working hours / day</label>
+            <input type="number" step="any" id="working_hours_per_day" name="working_hours_per_day" min="0">
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="previous_employment">Previous employment</label>
+            <select id="previous_employment" name="previous_employment">
+              <option selected>No</option><option>Yes</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn" style="width:100%; justify-content:center; margin-top:8px;">Add child &amp; compute risk score</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

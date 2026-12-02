@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Request access — CLRI System{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    {% if submitted %}
+      <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></div>
+      <h1>Request received</h1>
+      <p class="sub">Thanks{% if name %}, {{ name }}{% endif %}. Your username will be <strong style="color:var(--text);">{{ username }}</strong> once an admin activates your account.</p>
+      <div class="confirm-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+        <p><strong>Your account is saved, but not active yet</strong>An admin needs to activate it from Manage Users before you can log in — you'll use the username shown in that request, once approved.</p>
+      </div>
+      <a href="{{ url_for('login') }}" class="btn btn-ghost" style="width:100%; justify-content:center;">Back to login</a>
+    {% else %}
+      <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <h1>Request access</h1>
+      <p class="sub">Tell us who you are and which organisation you represent. An admin reviews every request before granting access.</p>
+
+      <form method="post" action="{{ url_for('request_access') }}">
+        <div class="field">
+          <label for="name">Full name</label>
+          <input type="text" id="name" name="name" placeholder="Ayesha Khan" required>
+        </div>
+        <div class="field">
+          <label for="org">Organisation</label>
+          <input type="text" id="org" name="org" placeholder="NGO, department, or institution" required>
+        </div>
+        <div class="field">
+          <label for="email">Work email</label>
+          <input type="email" id="email" name="email" placeholder="you@organisation.org" required>
+        </div>
+        <div class="field">
+          <label for="password">Choose a password</label>
+          <input type="password" id="password" name="password" placeholder="At least 6 characters" minlength="6" required>
+        </div>
+        <div class="field">
+          <label for="role">Role</label>
+          <select id="role" name="role" onchange="document.getElementById('district-field').style.display = this.value === 'NGO field worker' ? 'block' : 'none';">
+            <option>NGO field worker</option>
+            <option>Government / child protection department</option>
+            <option>Researcher</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field" id="district-field">
+          <label for="assigned_district">Your district</label>
+          <select id="assigned_district" name="assigned_district">
+            <option value="">Select a district</option>
+            {% for d in districts %}
+            <option value="{{ d }}">{{ d }}</option>
+            {% endfor %}
+          </select>
+          <p style="font-size:12px; color:var(--text-muted); margin-top:6px;">Field workers see and manage children in their assigned district. Admins, government, and researchers see every district.</p>
+        </div>
+        <button type="submit" class="auth-submit">Submit request</button>
+      </form>
+      <p class="auth-foot">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Messages — CLRI System{% endblock %}
+{% block content %}
+<div class="wrap" style="padding-top:36px; padding-bottom:90px; max-width:720px;">
+  <div class="page-toolbar">
+    <div>
+      <h1><span class="page-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Messages</h1>
+      <p>
+        {% if is_officer %}
+        Follow up with your district coordinator or the admin team &middot; context (child/case) is linked automatically
+        {% else %}
+        Your conversation with the admin team &middot; request assistance or ask a question, with context linked automatically
+        {% endif %}
+      </p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <form method="post" style="margin-bottom:22px; padding-bottom:22px; border-bottom:1px solid var(--border);">
+      {% if is_officer %}
+      <div class="field">
+        <label for="channel">Send this to</label>
+        <select id="channel" name="channel" style="font-size:13.5px; padding:8px 10px; border-radius:6px; border:1px solid var(--border-strong); background:var(--bg); color:var(--text); width:100%;">
+          <option value="admin" {{ 'selected' if default_channel == 'admin' }}>Admin team</option>
+          <option value="coordinator" {{ 'selected' if default_channel == 'coordinator' }}>District coordinator</option>
+        </select>
+      </div>
+      {% endif %}
+      {% if prefill_child %}
+      <input type="hidden" name="child_id" value="{{ prefill_child.child_id }}">
+      <div class="confirm-box" style="margin-bottom:14px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--gold-strong)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <p>Linked to child <strong>{{ prefill_child.child_id }}</strong></p>
+      </div>
+      {% endif %}
+      {% if prefill_case %}
+      <input type="hidden" name="case_id" value="{{ prefill_case.case_id }}">
+      <div class="confirm-box" style="margin-bottom:14px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--gold-strong)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <p>Linked to case <strong>#{{ prefill_case.case_id }}</strong></p>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="subject">Subject</label>
+        <input type="text" id="subject" name="subject" placeholder="What's this about"
+               value="{% if prefill_child %}Need help with {{ prefill_child.child_id }}{% elif prefill_case %}Need help with case #{{ prefill_case.case_id }}{% endif %}">
+      </div>
+      <div class="field">
+        <label for="body">Message</label>
+        <textarea id="body" name="body" rows="4" placeholder="What do you need help with?" required></textarea>
+      </div>
+      <button type="submit" class="btn" style="width:100%; justify-content:center;">Send</button>
+    </form>
+
+    {% if thread %}
+    <ul style="list-style:none; padding:0; margin:0; display:grid; gap:14px;">
+      {% for m in thread|reverse %}
+      <li style="border-bottom:1px solid var(--border); padding-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="display:flex; align-items:center; gap:6px;">
+            <span class="risk-chip" style="background:{{ 'var(--gold-tint); color:var(--gold-strong)' if m.sender != m.thread_user else 'var(--border); color:var(--text-muted)' }};">
+              {{ 'You' if m.sender == m.thread_user else ('Coordinator' if m.channel == 'coordinator' else 'Admin') }}
+            </span>
+            {% if is_officer %}
+            <span style="font-size:11px; color:var(--text-muted);">{{ 'to coordinator' if m.channel == 'coordinator' else 'to admin' }}</span>
+            {% endif %}
+          </span>
+          <span style="font-size:12px; color:var(--text-muted);">{{ m.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+        </div>
+        <strong style="font-size:13.5px; display:block; margin-bottom:2px;">{{ m.subject }}</strong>
+        <p style="margin:0; font-size:13.5px;">{{ m.body }}</p>
+        {% if m.child_id or m.case_id %}
+        <div style="margin-top:6px; font-size:12px; color:var(--text-muted);">
+          {% if m.child_id %}<a href="{{ url_for('child_detail', child_id=m.child_id) }}" style="color:inherit;">Child {{ m.child_id }}</a>{% endif %}
+          {% if m.case_id %}<a href="{{ url_for('case_detail', case_id=m.case_id) }}" style="color:inherit;">Case #{{ m.case_id }}</a>{% endif %}
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <p>No messages yet — send a note above if you need help.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

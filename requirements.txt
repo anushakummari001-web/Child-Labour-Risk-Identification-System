@@ -1,0 +1,16 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+SQLAlchemy==2.0.51
+PyMySQL==1.1.1
+pandas==2.2.2
+numpy==1.26.4
+scikit-learn==1.9.0
+xgboost==2.0.3
+shap==0.45.1
+joblib==1.4.2
+reportlab==4.4.10
+openpyxl==3.1.5
+xlsxwriter==3.2.9
+
+# dev/test only
+pytest==8.3.3

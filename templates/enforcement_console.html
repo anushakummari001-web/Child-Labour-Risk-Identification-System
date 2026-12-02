@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Enforcement Console — {{ district }} — CLRI{% endblock %}
+{% block content %}
+<div class="wrap dash-wrap">
+  <div class="dash-head">
+    <div>
+      <span class="eyebrow" style="color:var(--gold);">{{ nodal_officer_label }} ({{ nodal_officer_label_short }})</span>
+      <h1>Enforcement Console — {{ district }}</h1>
+      <p>Complaints, inspections, and rescue coordination for your district.</p>
+    </div>
+    <a href="{{ url_for('enforcement_inspections') }}" class="btn btn-primary">+ Schedule an inspection</a>
+  </div>
+
+  <div class="kpi-grid">
+    <a href="{{ url_for('admin_complaints') }}" class="kpi-card tone-high" style="text-decoration:none;"><div class="kpi-label">Open complaints</div><div class="kpi-num">{{ open_complaints }}</div></a>
+    <div class="kpi-card"><div class="kpi-label">Verified, pending action</div><div class="kpi-num">{{ verified_complaints }}</div></div>
+    <a href="{{ url_for('enforcement_inspections') }}" class="kpi-card" style="text-decoration:none;"><div class="kpi-label">Scheduled inspections</div><div class="kpi-num">{{ scheduled_inspections }}</div></a>
+    <a href="{{ url_for('cases_list', assigned='me') }}" class="kpi-card" style="text-decoration:none;"><div class="kpi-label">Cases assigned to you</div><div class="kpi-num">{{ my_open_cases }}</div></a>
+    <div class="kpi-card tone-low"><div class="kpi-label">Children rescued this month</div><div class="kpi-num">{{ children_rescued_month }}</div></div>
+  </div>
+
+  <div class="dash-grid" style="margin-top:24px;">
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h5l2 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/></svg></span>Cases assigned to you</h3>
+      <div class="sub">Your own follow-up queue in {{ district }} — {{ open_cases }} open case(s) district-wide</div>
+      {% if my_recent_cases %}
+      <ul style="list-style:none; padding:0; margin:0; display:grid; gap:10px;">
+        {% for c in my_recent_cases %}
+        <li style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:8px 0; border-bottom:1px solid var(--border);">
+          <a class="row-link" href="{{ url_for('case_detail', case_id=c.case_id) }}">#{{ c.case_id }} — {{ c.case_type }} ({{ c.child_id }})</a>
+          <span class="status-pill {{ c.status|lower|replace('-', '') }}">{{ c.status }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p style="color:var(--text-muted); font-size:13.5px;">No cases assigned to you right now.</p>
+      {% endif %}
+      <a href="{{ url_for('cases_list', assigned='me') }}" class="row-link" style="display:block; margin-top:12px; font-size:13px;">View all cases assigned to you →</a>
+    </div>
+
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Recent complaints in {{ district }}</h3>
+      <div class="sub">Newest first — full queue under Complaint Queue</div>
+      {% if recent_complaints %}
+      <ul style="list-style:none; padding:0; margin:0; display:grid; gap:10px;">
+        {% for c in recent_complaints %}
+        <li style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:8px 0; border-bottom:1px solid var(--border);">
+          <span>{{ c.complaint_type }}{% if c.child_name %} — {{ c.child_name }}{% endif %}</span>
+          <span class="status-pill {{ c.status|lower|replace(' ', '') }}">{{ c.status }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p style="color:var(--text-muted); font-size:13.5px;">No complaints filed in {{ district }} yet.</p>
+      {% endif %}
+      <a href="{{ url_for('admin_complaints') }}" class="row-link" style="display:block; margin-top:12px; font-size:13px;">Open Complaint Queue →</a>
+    </div>
+
+    <div class="panel">
+      <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>Upcoming inspections</h3>
+      <div class="sub">Scheduled site visits and rescue operations</div>
+      {% if upcoming_inspections %}
+      <ul style="list-style:none; padding:0; margin:0; display:grid; gap:10px;">
+        {% for i in upcoming_inspections %}
+        <li style="display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:8px 0; border-bottom:1px solid var(--border);">
+          <span>{{ i.site_name }} <span style="color:var(--text-muted); font-size:12px;">({{ i.site_type }})</span></span>
+          <span style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);">{{ i.scheduled_date.strftime('%d %b') }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p style="color:var(--text-muted); font-size:13.5px;">No inspections scheduled yet.</p>
+      {% endif %}
+      <a href="{{ url_for('enforcement_inspections') }}" class="row-link" style="display:block; margin-top:12px; font-size:13px;">Open Inspections &amp; Rescue Log →</a>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:24px;">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3Z"/><path d="M8 11c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3Z"/><path d="M8 13c-2.67 0-8 1.34-8 4v2h9"/><path d="m15 19 2 2 4-4"/></svg></span>Follow up with your coordinator or the admin team</h3>
+    <div class="sub">
+      {% if district_coordinators %}
+      NGO coordinators covering {{ district }}: {{ district_coordinators|map(attribute='full_name')|join(', ') }}
+      {% else %}
+      No NGO coordinator is currently assigned to {{ district }} — messages to the coordinator pool will wait until one is.
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+      <a href="{{ url_for('messages', channel='coordinator') }}" class="btn btn-primary">Message district coordinator</a>
+      <a href="{{ url_for('messages', channel='admin') }}" class="btn btn-ghost">Message admin team</a>
+    </div>
+  </div>
+
+  {% if district_contacts %}
+  <div class="panel" style="margin-top:24px;">
+    <h3><span class="panel-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>Your enforcement partners</h3>
+    <div class="sub">Contacts for {{ district }} and national</div>
+    <ul style="list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:10px;">
+      {% for c in district_contacts %}
+      <li style="display:flex; justify-content:space-between; align-items:center; font-size:13px; background:var(--bg-alt); padding:8px 12px; border-radius:8px;">
+        <span>{{ c.contact_type }} — {{ c.name }}</span>
+        <a href="tel:{{ c.phone }}" style="color:var(--gold-strong); font-weight:600;">{{ c.phone }}</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  <div style="height:40px;"></div>
+</div>
+{% endblock %}
